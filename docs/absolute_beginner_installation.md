@@ -156,10 +156,10 @@ Check and update these entries:
 - `paths.input_folder`: folder that contains the input images
 - `paths.date_csv_path`: CSV file with image dates (or `"none"` if not used)
 - `paths.pairs_csv_path`: CSV file with image pairs (or `"none"` if not used)
-- `polygons.moving_area_filename` and `polygons.stable_area_filename`: vector files with moving / stable area (`.shp`, `.geojson`, `.json`, or `.gpkg`)
+- `geometry.tracking_geometry_filename` and `geometry.stable_area_filename`: vector files with tracking geometry / stable area (`.shp`, `.geojson`, `.json`, `.fgb`, or `.gpkg`). Tracking points are used directly; polygons generate tracking points.
 - Stable-area vector files can contain one or multiple singlepart polygons; they are merged into one reference area for alignment.
-- Moving-area vector files can contain one or multiple polygons. Provide an ID column to report stats per polygon; missing IDs are filled with the row index. Use `polygons.moving_id_column` to choose the ID column name (default: `moving_id`).
-- **Optional fallback**: If `stable_area_filename` is set to `"none"` or the file doesn't exist, the system will automatically use `image_bounds minus moving_area` as the stable area. This assumes all areas outside the moving area are stable. Alignment quality may be slightly lower but can be improved by increasing `number_of_control_points`.
+- Tracking geometry files can contain points or one or multiple polygons. Provide an ID column to report stats per polygon; missing IDs are filled with the row index. Use `geometry.tracking_geometry_id_column` to choose the ID column name (default: `tracking_id`).
+- **Optional fallback**: If `stable_area_filename` is set to `"none"` or the file doesn't exist, the system will automatically use image bounds as the stable area for point-based tracking input.
 
 Example (from `configs/example_config.toml`):
 ```toml
@@ -170,7 +170,7 @@ pairs_csv_path = "../input/hillshades/image_pairs.csv"
 
 [polygons]
 stable_area_filename = "stable_area.shp"
-moving_area_filename = "moving_area.shp"
+tracking_geometry_filename = "tracking_geometry.shp"
 ```
 
 ---
@@ -314,7 +314,7 @@ Configuration files support wildcard patterns for vector file names. The `*` wil
 ```toml
 [polygons]
 stable_area_filename = "stable_area_*.shp"
-moving_area_filename = "moving_area_*.shp"
+tracking_geometry_filename = "tracking_geometry_*.shp"
 ```
 
 For identifier `9109`, this will load `stable_area_9109.shp` and `moving_area_9109.shp`.
@@ -334,4 +334,4 @@ For identifier `9109`, this will load `stable_area_9109.shp` and `moving_area_91
 **Stable / Moving Areas:**
 - Stable-area vector files can include one or multiple singlepart polygons; they are merged into one reference area for alignment.
 - Moving-area vector files can include one or multiple polygons. Provide an ID column to report stats per polygon; missing IDs are filled with the row index.
-- Use `polygons.moving_id_column` to choose the ID column name (default: `moving_id`).
+- Use `geometry.tracking_geometry_id_column` to choose the ID column name (default: `tracking_id`).

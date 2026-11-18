@@ -530,18 +530,19 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
     date_csv_path = _resolve_input_path(_as_optional_value(_get(cfg, "paths", "date_csv_path")), input_folder, config_dir)
     pairs_csv_path = _resolve_input_path(_as_optional_value(_get(cfg, "paths", "pairs_csv_path")), input_folder, config_dir)
 
-    poly_outside_filename = _get(cfg, "polygons", "stable_area_filename", "none")
-    poly_inside_filename = _require(cfg, "polygons", "moving_area_filename")
-    moving_id_column = _get(cfg, "polygons", "moving_id_column", "moving_id")
-    image_cropping_buffer = _as_optional_value(_get(cfg, "polygons", "image_cropping_buffer", None))
+    geometry_section = "geometry"
+    poly_outside_filename = _get(cfg, geometry_section, "stable_area_filename", "none")
+    tracking_geometry_filename = _require(cfg, geometry_section, "tracking_geometry_filename")
+    tracking_geometry_id_column = _get(cfg, geometry_section, "tracking_geometry_id_column", "tracking_id")
+    image_cropping_buffer = _as_optional_value(_get(cfg, geometry_section, "image_cropping_buffer", None))
 
     # Replace wildcard in polygon filenames with identifier if provided
     if identifier is not None:
         if '*' in poly_outside_filename:
             poly_outside_filename = poly_outside_filename.replace('*', identifier)
-        if '*' in poly_inside_filename:
-            poly_inside_filename = poly_inside_filename.replace('*', identifier)
-    elif '*' in poly_outside_filename or '*' in poly_inside_filename:
+        if '*' in tracking_geometry_filename:
+            tracking_geometry_filename = tracking_geometry_filename.replace('*', identifier)
+    elif '*' in poly_outside_filename or '*' in tracking_geometry_filename:
         raise ValueError(
             "Wildcard pattern (*) in polygon filenames is only allowed when identifier is specified. "
             "Please provide an identifier or remove the wildcard from the polygon filename."
@@ -814,61 +815,88 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
             poly_outside = None
     
     # Resolve polygon path: check input_folder first, then support absolute paths
-    polygon_inside_path = _resolve_input_path(poly_inside_filename, input_folder, config_dir)
-    if not os.path.exists(polygon_inside_path):
-        raise FileNotFoundError(f"Moving area polygon file does not exist: {polygon_inside_path}")
-    polygon_inside = _read_polygon_vector(polygon_inside_path)
-    if len(polygon_inside) == 0:
-        raise ValueError(f"Moving area polygon file is empty: {polygon_inside_path}")
+    tracking_geometry_path = _resolve_input_path(tracking_geometry_filename, input_folder, config_dir)
+    if not os.path.exists(tracking_geometry_path):
+        raise FileNotFoundError(f"Tracking geometry file does not exist: {tracking_geometry_path}")
+    tracking_geometry = _read_polygon_vector(tracking_geometry_path)
+    if len(tracking_geometry) == 0:
+        raise ValueError(f"Tracking geometry file is empty: {tracking_geometry_path}")
     if use_no_georeferencing:
-        polygon_inside = polygon_inside.set_crs(None, allow_override=True)
+        tracking_geometry = tracking_geometry.set_crs(None, allow_override=True)
+
+    geometry_types = set(tracking_geometry.geometry.geom_type.dropna())
+    point_types = {"Point", "MultiPoint"}
+    polygon_types = {"Polygon", "MultiPolygon"}
+    if geometry_types and not (geometry_types <= point_types or geometry_types <= polygon_types):
+        raise ValueError(
+            "Tracking geometry file must contain either only point geometries or only polygon geometries."
+        )
+    tracking_geometry_is_points = geometry_types <= point_types
+
+    if tracking_geometry_is_points:
+        tracking_groups = [("tracking", gpd.GeoDataFrame(
+            geometry=tracking_geometry.geometry.explode(index_parts=False).reset_index(drop=True),
+            crs=tracking_geometry.crs,
+        ))]
+        console.info(
+            f"Loaded {len(tracking_groups[0][1])} user-defined tracking points from "
+            f"'{tracking_geometry_filename}'."
+        )
+        console.info("distance_of_tracked_points_px is ignored for point geometries.")
+    else:
+        tracking_geometry = tracking_geometry[tracking_geometry.geometry.notna()]
+        if len(tracking_geometry) == 0:
+            raise ValueError(f"Tracking geometry file contains no valid geometries: {tracking_geometry_path}")
 
     # Ensure moving ID column exists and is filled (single- or multi-feature shapefiles)
-    _missing_col = moving_id_column not in polygon_inside.columns
+    _missing_col = tracking_geometry_id_column not in tracking_geometry.columns
     if _missing_col:
-        polygon_inside[moving_id_column] = pd.Series([None] * len(polygon_inside))
-    missing_id_mask = polygon_inside[moving_id_column].isna() | (polygon_inside[moving_id_column].astype(str).str.strip() == "")
+        tracking_geometry[tracking_geometry_id_column] = pd.Series([None] * len(tracking_geometry))
+    missing_id_mask = tracking_geometry[tracking_geometry_id_column].isna() | (tracking_geometry[tracking_geometry_id_column].astype(str).str.strip() == "")
     if missing_id_mask.any():
         # Only warn if there are multiple polygons (single polygon doesn't need differentiation)
-        if len(polygon_inside) > 1:
+        if len(tracking_geometry) > 1:
             console.warning(
-                f"Moving area polygons missing '{moving_id_column}' values. Filling with row indices as strings."
+                f"Tracking geometries missing '{tracking_geometry_id_column}' values. Filling with row indices as strings."
             )
         # Always fill missing values so the grouping doesn't fail
-        polygon_inside.loc[missing_id_mask, moving_id_column] = (
-            polygon_inside.loc[missing_id_mask].index.astype(str)
+        tracking_geometry.loc[missing_id_mask, tracking_geometry_id_column] = (
+            tracking_geometry.loc[missing_id_mask].index.astype(str)
         )
 
     # Group moving polygons by ID and dissolve geometry per ID
-    moving_groups = []
-    for id_value, group_df in polygon_inside.groupby(moving_id_column):
-        union_geom = group_df.unary_union
-        moving_groups.append(
-            (str(id_value), gpd.GeoDataFrame(geometry=[union_geom], crs=group_df.crs))
-        )
+    if tracking_geometry_is_points:
+        tracking_geometry_groups = tracking_groups
+    else:
+        tracking_geometry_groups = []
+        for id_value, group_df in tracking_geometry.groupby(tracking_geometry_id_column):
+            union_geom = group_df.union_all()
+            tracking_geometry_groups.append(
+                (str(id_value), gpd.GeoDataFrame(geometry=[union_geom], crs=group_df.crs))
+            )
 
     # CRS validation
     if poly_outside is not None:
         poly_outside_crs = poly_outside.crs
-        polygon_inside_crs = polygon_inside.crs
-        if (poly_outside_crs is None) != (polygon_inside_crs is None):
+        tracking_geometry_crs = tracking_geometry.crs
+        if (poly_outside_crs is None) != (tracking_geometry_crs is None):
             raise ValueError(
                 "Polygon CRS mismatch: stable area has "
                 + _crs_label(poly_outside_crs)
                 + ", moving area has "
-                + _crs_label(polygon_inside_crs)
+                + _crs_label(tracking_geometry_crs)
             )
-        if poly_outside_crs is not None and _normalize_crs(poly_outside_crs) != _normalize_crs(polygon_inside_crs):
+        if poly_outside_crs is not None and _normalize_crs(poly_outside_crs) != _normalize_crs(tracking_geometry_crs):
             raise ValueError(
                 "Polygon CRS mismatch: stable area has "
                 + _crs_label(poly_outside_crs)
                 + ", moving area has "
-                + _crs_label(polygon_inside_crs)
+                + _crs_label(tracking_geometry_crs)
             )
         polygons_crs = poly_outside_crs
     else:
         # When poly_outside is None, use polygon_inside CRS
-        polygons_crs = polygon_inside.crs
+        polygons_crs = tracking_geometry.crs
 
     # track_code and filter_code may depend on pair-specific overrides, so they are computed per pair
 
@@ -1066,7 +1094,7 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
             # Image bands (ensure both key names are available for compatibility)
             param_dict["image_bands"]                      = image_bands
             param_dict["crs"]                               = image_crs
-            param_dict["moving_id_column"]                  = moving_id_column
+            param_dict["tracking_geometry_id_column"]      = tracking_geometry_id_column
 
 
             image_pair = ImagePair(parameter_dict=param_dict)
@@ -1082,10 +1110,13 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
 
             if image_cropping_buffer is not None:
                 # Spatial intersection
-                if (polygon_inside.crs != image_pair.crs) | (poly_outside.crs != image_pair.crs):
+                if poly_outside is not None and (tracking_geometry.crs != image_pair.crs or poly_outside.crs != image_pair.crs):
                     raise ValueError("CRS mismatch between one of the defined polygons and the image")
-                polygon_crs = polygon_inside.crs
-                required_image_bounding_box = polygon_inside.union_all().union(poly_outside.union_all()).buffer(image_cropping_buffer)
+                polygon_crs = tracking_geometry.crs
+                required_image_bounding_box = tracking_geometry.union_all()
+                if poly_outside is not None:
+                    required_image_bounding_box = required_image_bounding_box.union(poly_outside.union_all())
+                required_image_bounding_box = required_image_bounding_box.buffer(image_cropping_buffer)
                 image_pair.crop_images_to_polygon(required_image_bounding_box, polygon_crs)
 
 
@@ -1112,11 +1143,11 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
                         "Maximal alignment movement": alignment_params.maximal_alignment_movement
                     })
                     
-                    # When poly_outside is None, align_images will use image_bounds minus polygon_inside
+                    # When poly_outside is None, align_images will use a fallback reference area.
                     try:
                         with console.timer("Alignment", verbose=True):
                                 image_pair.align_images(
-                                    poly_outside, polygon_inside=polygon_inside,
+                                    poly_outside, polygon_inside=(None if tracking_geometry_is_points else tracking_geometry),
                                     compute_truecolor_aligned=write_truecolor_aligned,
                                 )
                     except ValueError as e:
@@ -1184,19 +1215,22 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
                     with console.timer("Tracking", verbose=True):
                         tracked_points_list = []
                         tracking_quality = []
-                        for moving_id_value, moving_gdf in moving_groups:
+                        for tracking_id_value, tracking_gdf in tracking_geometry_groups:
                             try:
-                                tracked_sub = image_pair.track_points(tracking_area=moving_gdf)
+                                if tracking_geometry_is_points:
+                                    tracked_sub = image_pair.track_points(points_to_be_tracked=tracking_gdf)
+                                else:
+                                    tracked_sub = image_pair.track_points(tracking_area=tracking_gdf)
                             except TrackingPointRatioError as exception:
                                 console.warning(
-                                    f"Tracking shape '{moving_id_value}' skipped: only "
+                                    f"Tracking geometry '{tracking_id_value}' skipped: only "
                                     f"{exception.accepted_count} of {exception.original_count} points passed "
                                     f"threshold ({exception.accepted_ratio:.1%}; minimum required: "
                                     f"{exception.minimum_ratio:.1%})."
                                 )
                                 continue
                             quality = dict(getattr(image_pair, "tracking_quality", {}))
-                            quality["moving_id"] = moving_id_value
+                            quality["tracking_id"] = tracking_id_value
                             tracking_quality.append(quality)
                             console.success(
                                 f"Used {quality['accepted_point_count']} points for tracking "
@@ -1204,7 +1238,7 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
                                 f"{quality['original_point_count']} points passed threshold; "
                                 f"minimum required: {quality['minimum_ratio']:.1%})."
                             )
-                            tracked_sub[moving_id_column] = moving_id_value
+                            tracked_sub[tracking_geometry_id_column] = tracking_id_value
                             tracked_points_list.append(tracked_sub)
                         if not tracked_points_list:
                             message = (
@@ -1271,9 +1305,10 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
                         if poly_outside is not None:
                             lod_polygon = poly_outside
                         else:
-                            # Use image_bounds minus moving_area for LoD calculation
+                            # Use image bounds as the fallback stable area for point-based tracking input.
                             lod_polygon = gpd.GeoDataFrame(
-                                geometry=image_pair.image_bounds.difference(polygon_inside),
+                                geometry=(image_pair.image_bounds if tracking_geometry_is_points else
+                                          image_pair.image_bounds.difference(tracking_geometry)),
                                 crs=image_pair.crs
                             )
                             lod_polygon = lod_polygon.rename(columns={0: 'geometry'})
@@ -1315,8 +1350,8 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
                 # write a small CSV with valid fraction
                 try:
                     df_vf = image_pair.tracking_results
-                    if moving_id_column in df_vf.columns:
-                        grouped = df_vf.groupby(moving_id_column)["valid"].mean()
+                    if tracking_geometry_id_column in df_vf.columns:
+                        grouped = df_vf.groupby(tracking_geometry_id_column)["valid"].mean()
                         valid_rows = [(f"{dt1_string}_{dt2_string}", str(k), float(v)) for k, v in grouped.items()]
                     else:
                         valid_rows = [(f"{dt1_string}_{dt2_string}", "all", float(df_vf["valid"].mean()))]
@@ -1325,7 +1360,7 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
                 valid_csv = os.path.join(filter_dir, "valid_results_fraction.csv")
                 with open(valid_csv, "w", newline="", encoding="utf-8") as f:
                     w = csv.writer(f)
-                    w.writerow(["pair", moving_id_column, "valid_fraction"])
+                    w.writerow(["pair", tracking_geometry_id_column, "valid_fraction"])
                     for pair_label, id_val, vf in valid_rows:
                         w.writerow([pair_label, id_val, vf if vf is not None else "NA"])
 

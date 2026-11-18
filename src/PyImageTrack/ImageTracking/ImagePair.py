@@ -148,7 +148,10 @@ class ImagePair:
         # self.filter_parameters:FilterParameters | None = FilterParameters(parameter_dict=parameter_dict.get("filter_parameters"))
 
         # Moving-area ID column name (propagated to outputs)
-        self.moving_id_column = parameter_dict.get("moving_id_column", "moving_id") if parameter_dict else "moving_id"
+        self.tracking_geometry_id_column = (
+            parameter_dict.get("tracking_geometry_id_column", "tracking_id")
+            if parameter_dict else "tracking_id"
+        )
         # Fake georef switches (fed via run_pipeline param_dict)
         self.use_no_georeferencing = bool(
             parameter_dict.get("use_no_georeferencing", False)) if parameter_dict else False
@@ -676,17 +679,19 @@ class ImagePair:
         # Handle fallback mode when reference_area is None
         if reference_area is None:
             if polygon_inside is None:
-                raise ValueError(
-                    "polygon_inside must be provided when reference_area is None."
-                )
+                # Point-based tracking input has no area to subtract. In that
+                # case the complete image bounds are the fallback reference area.
+                reference_geometry = self.image_bounds
+            else:
+                reference_geometry = self.image_bounds.difference(polygon_inside)
             reference_area = gpd.GeoDataFrame(
-                geometry=self.image_bounds.difference(polygon_inside),
+                geometry=reference_geometry,
                 crs=self.crs
             )
             reference_area = reference_area.rename(columns={0: 'geometry'})
             reference_area.set_geometry('geometry', inplace=True)
             console.warning(
-                "Using image_bounds minus moving_area as stable area. "
+                "Using image bounds as stable area because no stable area was provided. "
                 "This may result in slightly lower alignment quality. "
                 "Consider increasing number_of_control_points to compensate."
             )
@@ -861,7 +866,8 @@ class ImagePair:
 
         self.image2_matrix_truecolor = moved
 
-    def track_points(self, tracking_area: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    def track_points(self, tracking_area: gpd.GeoDataFrame = None,
+                     points_to_be_tracked: gpd.GeoDataFrame = None) -> gpd.GeoDataFrame:
         """
         Creates a grid of points based on the polygon given in tracking_area. Tracks these points using the specified
         tracking parameters. Georeferences these points and returns the respective GeoDataFrame including a column with
@@ -875,19 +881,23 @@ class ImagePair:
         -------
         georeferenced_tracked_points: gpd.GeoDataFrame
         """
-        # Validate tracking_area
-        if len(tracking_area) == 0:
-            raise ValueError("Tracking area GeoDataFrame is empty.")
-        if 'geometry' not in tracking_area.columns:
-            raise ValueError("Tracking area GeoDataFrame must contain a 'geometry' column.")
+        if (tracking_area is None) == (points_to_be_tracked is None):
+            raise ValueError("Provide exactly one of tracking_area or points_to_be_tracked.")
+        tracking_input = tracking_area if tracking_area is not None else points_to_be_tracked
+        if len(tracking_input) == 0:
+            raise ValueError("Tracking input GeoDataFrame is empty.")
+        if 'geometry' not in tracking_input.columns:
+            raise ValueError("Tracking input GeoDataFrame must contain a 'geometry' column.")
         
         console = get_console()
-        if tracking_area.crs != self.crs:
-            raise ValueError("Got tracking area with crs " + str(tracking_area.crs) + " and images with crs "
+        if tracking_input.crs != self.crs:
+            raise ValueError("Got tracking input with crs " + str(tracking_input.crs) + " and images with crs "
                              + str(self.crs) + ". Tracking area and images are supposed to have the same crs.")
 
         if self.undistort_image:
-            tracking_area = undistort_polygon(tracking_area, self.image1_matrix_original.shape[-2:],
+            if points_to_be_tracked is not None:
+                raise ValueError("Direct tracking points are not supported with image undistortion.")
+            tracking_input = undistort_polygon(tracking_input, self.image1_matrix_original.shape[-2:],
                                                self.camera_intrinsics_matrix,
                                                self.camera_distortion_coefficients)
             self.safe_image_bounds_tracking = self.make_safe_bounds(
@@ -901,21 +911,25 @@ class ImagePair:
         dp_px = float(self.tracking_parameters.distance_of_tracked_points_px)
         spacing_crs = dp_px * px_size
 
-        # Crop tracking area to safe_image_bounds_tracking if safe bounds are provided
         if self.safe_image_bounds_tracking is None:
             self.safe_image_bounds_tracking = self.make_safe_bounds(
                 max(getattr(self.tracking_parameters, "search_extent_px", None))
                 + getattr(self.tracking_parameters, "movement_cell_size", None) / 2)
 
+        if points_to_be_tracked is not None:
+            points_to_be_tracked = tracking_input[tracking_input.geometry.intersects(
+                self.safe_image_bounds_tracking.geometry.iloc[0])].copy()
+        else:
             tracking_area = gpd.GeoDataFrame(tracking_area.intersection(self.safe_image_bounds_tracking))
             tracking_area.rename(columns={0: 'geometry'}, inplace=True)
             tracking_area.set_geometry('geometry', inplace=True)
-        points_to_be_tracked = grid_points_on_polygon_by_distance(
-            polygon=tracking_area,
-            distance_of_points=spacing_crs,
-            distance_px=dp_px,
-            pixel_size=px_size,
-        )
+        if points_to_be_tracked is None:
+            points_to_be_tracked = grid_points_on_polygon_by_distance(
+                polygon=tracking_area,
+                distance_of_points=spacing_crs,
+                distance_px=dp_px,
+                pixel_size=px_size,
+            )
         original_point_count = len(points_to_be_tracked)
 
 
@@ -952,7 +966,7 @@ class ImagePair:
                 self.coordinate_system_unit_name = "meter"
         else:
             georeferenced_tracked_points = georeference_tracked_points(
-                tracked_pixels=tracked_points, raster_transform=self.image1_transform, crs=tracking_area.crs,
+                tracked_pixels=tracked_points, raster_transform=self.image1_transform, crs=tracking_input.crs,
                 time_between_observations=self.time_between_observations,
                 output_unit_mode=self.output_units_mode)
         return georeferenced_tracked_points
@@ -1419,7 +1433,10 @@ class ImagePair:
 
         # --- Prepare common subsets and guards ---
         tr_all = self.tracking_results
-        moving_id_col = self.moving_id_column if self.moving_id_column in tr_all.columns else None
+        tracking_geometry_id_col = (
+            self.tracking_geometry_id_column
+            if self.tracking_geometry_id_column in tr_all.columns else None
+        )
         tr_valid = tr_all.loc[tr_all["valid"]].copy()
 
         has_lod_col = "is_below_LoD" in tr_all.columns
@@ -1756,22 +1773,24 @@ class ImagePair:
                     return "NA" if x is None or np.isnan(x) else f"{x:.2f}"
 
                 # Per-polygon breakdown if available
-                if moving_id_col is not None:
-                    statistics_file.write(f"\nPer polygon statistics (by '{moving_id_col}'):\n")
+                if tracking_geometry_id_col is not None:
+                    statistics_file.write(
+                        f"\nPer tracking geometry statistics (by '{tracking_geometry_id_col}'):\n"
+                    )
 
                     def _pct(num, denom):
                         return f"{(num / denom * 100):.2f}%" if denom else "0.00%"
 
-                    for id_val, df_id_all in tr_all.groupby(moving_id_col):
+                    for id_val, df_id_all in tr_all.groupby(tracking_geometry_id_col):
                         df_id_no_out = df_id_all
-                        if moving_id_col in tr_without_outliers.columns:
-                            df_id_no_out = tr_without_outliers[tr_without_outliers[moving_id_col] == id_val]
+                        if tracking_geometry_id_col in tr_without_outliers.columns:
+                            df_id_no_out = tr_without_outliers[tr_without_outliers[tracking_geometry_id_col] == id_val]
                         df_id_valid = df_id_all
-                        if moving_id_col in tr_valid.columns:
-                            df_id_valid = tr_valid[tr_valid[moving_id_col] == id_val]
+                        if tracking_geometry_id_col in tr_valid.columns:
+                            df_id_valid = tr_valid[tr_valid[tracking_geometry_id_col] == id_val]
                         df_id_above_lod = df_id_all
-                        if moving_id_col in tr_above_lod.columns:
-                            df_id_above_lod = tr_above_lod[tr_above_lod[moving_id_col] == id_val]
+                        if tracking_geometry_id_col in tr_above_lod.columns:
+                            df_id_above_lod = tr_above_lod[tr_above_lod[tracking_geometry_id_col] == id_val]
 
                         n_total = len(df_id_all)
                         n_valid = len(df_id_valid)
@@ -1805,9 +1824,9 @@ class ImagePair:
                         # Movement of LoD points for this polygon (if available)
                         df_poly_lod = None
                         if hasattr(self, "level_of_detection_points") and self.level_of_detection_points is not None:
-                            if moving_id_col in self.level_of_detection_points.columns:
+                            if tracking_geometry_id_col in self.level_of_detection_points.columns:
                                 df_poly_lod = self.level_of_detection_points[
-                                    self.level_of_detection_points[moving_id_col] == id_val
+                                    self.level_of_detection_points[tracking_geometry_id_col] == id_val
                                 ]
                         if df_poly_lod is not None and len(df_poly_lod) > 0:
                             df_used_lod_points_poly = df_poly_lod[df_poly_lod["valid"]] if "valid" in df_poly_lod.columns else df_poly_lod

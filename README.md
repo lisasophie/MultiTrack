@@ -136,19 +136,19 @@ Configuration files support wildcard patterns for vector file names. Supported f
 
 **Example configuration:**
 ```toml
-[polygons]
+[geometry]
 stable_area_filename = "stable_area_*.shp"
-moving_area_filename = "moving_area_*.shp"
+tracking_geometry_filename = "tracking_geometry_*.shp"
 ```
 
-For identifier `9109`, this will load `stable_area_9109.shp` and `moving_area_9109.shp`.
+For identifier `9109`, this will load `stable_area_9109.shp` and `tracking_geometry_9109.shp`.
 
 **Note:** Wildcard patterns are only valid when processing in batch mode with an identifier specified.
 
 **Stable / Moving Areas:**
 - Stable-area vector files can include one or multiple singlepart polygons; they are merged into one reference area for alignment.
-- Moving-area vector files can include one or multiple polygons. Provide an ID column to report stats per polygon; missing IDs are filled with the row index.
-- Use `polygons.moving_id_column` to choose the ID column name (default: `moving_id`).
+- Tracking geometry files can include points or one or multiple polygons. Provide an ID column to report stats per polygon; missing IDs are filled with the row index.
+- Use `geometry.tracking_geometry_id_column` to choose the ID column name (default: `tracking_id`).
 
 ## CSV File Formats
 
