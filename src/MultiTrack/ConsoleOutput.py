@@ -183,12 +183,8 @@ class ConsoleOutput:
         """Display MultiTrack banner."""
         if self._banner_shown:
             return
-        
-        banner = f"""
-╔══════════════════════════════════════════════════════════════════════════════╗
-║                    MultiTrack - Image Tracking Pipeline                    ║
-╚══════════════════════════════════════════════════════════════════════════════╝
-"""
+
+        banner = self._make_banner("MultiTrack - Image Tracking Pipeline")
         if not self.quiet:
             self.print(banner.strip(), color='cyan')
         else:
@@ -209,17 +205,8 @@ class ConsoleOutput:
             banner_text = "MultiTrack - Image Tracking Pipeline - Batch Mode: Start"
         else:
             banner_text = "MultiTrack - Image Tracking Pipeline - Batch Mode: Next Process"
-        
-        # Calculate padding to center the text
-        banner_width = 80
-        text_length = len(banner_text)
-        padding = (banner_width - text_length - 2) // 2  # -2 for the spaces on each side
-        
-        banner = f"""
-╔══════════════════════════════════════════════════════════════════════════════╗
-║{' ' * padding}{banner_text}{' ' * (banner_width - padding - text_length - 2)}║
-╚══════════════════════════════════════════════════════════════════════════════╝
-"""
+
+        banner = self._make_banner(banner_text)
         # Log to file
         self._log(banner.strip(), 'info')
         
@@ -227,6 +214,18 @@ class ConsoleOutput:
         if not self.quiet:
             # Use magenta color for batch mode banners to distinguish from normal banner
             self.print(banner.strip(), color='magenta')
+
+    @staticmethod
+    def _make_banner(text: str, width: int = 80) -> str:
+        """Create a centered, fixed-width box for console banners."""
+        content_width = width - 2
+        return "\n".join(
+            (
+                f"╔{'═' * content_width}╗",
+                f"║{text.center(content_width)}║",
+                f"╚{'═' * content_width}╝",
+            )
+        )
     
     def section_header(self,
                       step_name: str,
