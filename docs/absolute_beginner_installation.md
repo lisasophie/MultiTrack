@@ -7,7 +7,7 @@ It assumes no prior Python or Git experience.
 
 ## Linux (Ubuntu / Debian-based)
 
-Install Python and Git:
+Install Python 3.11–3.15 and Git:
 ```bash
 sudo apt update
 sudo apt upgrade # optional, confirm with "y"
@@ -50,7 +50,7 @@ pyimagetrack-run --config configs/your_config.toml
 ## Windows (PowerShell)
 
 Install Python:
-- Download Python 3.11 (64-bit) from https://www.python.org/downloads/windows/. Make sure it is really the correct version of Python and not the latest release!
+- Download any supported Python version from https://www.python.org/downloads/windows/: Python 3.11, 3.12, 3.13, 3.14, or 3.15 (64-bit).
 - During installation, check **"Add python.exe to PATH"**
 - After successful installation, check **"Disable path length limit"**
 

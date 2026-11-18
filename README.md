@@ -63,6 +63,7 @@ Follow the steps for your platform.
 
 Notes:
 - Performance of PyImageTrack is better on Linux than Windows.
+- Supported Python versions are 3.11, 3.12, 3.13, 3.14, and 3.15.
 - Input filenames must contain a date token (e.g., `YYYY-MM-DD`, `YYYYMMDD`, or `YYYYMMDD-HHMMSS`). The date token can appear anywhere in the filename (e.g., `HS_2008_09_01.tif` will extract `2008_09_01` as the date).
 
 ## Batch Processing
