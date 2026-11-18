@@ -3,7 +3,7 @@
 """
 Console Output Utility Module
 
-Provides consistent, formatted console output for PyImageTrack with:
+Provides consistent, formatted console output for MultiTrack with:
 - Section headers with step names
 - Status indicators ([OK], [!], [X], [i], [~])
 - Timing information
@@ -26,7 +26,7 @@ from typing import Optional, Dict, Any, List
 
 class ConsoleOutput:
     """
-    Centralized console output utility for PyImageTrack.
+    Centralized console output utility for MultiTrack.
     
     Features:
     - Consistent formatting with section headers
@@ -108,7 +108,7 @@ class ConsoleOutput:
     
     def _setup_logging(self):
         """Setup logging for log file output with rotation support."""
-        self.logger = logging.getLogger('PyImageTrack')
+        self.logger = logging.getLogger('MultiTrack')
         self.logger.setLevel(logging.DEBUG)
         self.logger.propagate = False  # <-- the actual fix
         
@@ -180,13 +180,13 @@ class ConsoleOutput:
         print(message)
     
     def show_banner(self):
-        """Display PyImageTrack banner."""
+        """Display MultiTrack banner."""
         if self._banner_shown:
             return
         
         banner = f"""
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║                    PyImageTrack - Image Tracking Pipeline                    ║
+║                    MultiTrack - Image Tracking Pipeline                    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 """
         if not self.quiet:
@@ -206,9 +206,9 @@ class ConsoleOutput:
             Either 'start' or 'next' to determine the banner text.
         """
         if mode == 'start':
-            banner_text = "PyImageTrack - Image Tracking Pipeline - Batch Mode: Start"
+            banner_text = "MultiTrack - Image Tracking Pipeline - Batch Mode: Start"
         else:
-            banner_text = "PyImageTrack - Image Tracking Pipeline - Batch Mode: Next Process"
+            banner_text = "MultiTrack - Image Tracking Pipeline - Batch Mode: Next Process"
         
         # Calculate padding to center the text
         banner_width = 80

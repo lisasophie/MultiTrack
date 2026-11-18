@@ -1,4 +1,4 @@
-# PyImageTrack/Parameters/TrackingParameters.py
+# MultiTrack/Parameters/TrackingParameters.py
 from numbers import Number
 
 

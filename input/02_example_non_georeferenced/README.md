@@ -1,6 +1,6 @@
 # Example 02: Non-georeferenced images
 
-This folder contains the input data for a non-georeferenced PyImageTrack workflow. It is intended for image sequences captured with a camera rather than georeferenced raster data.
+This folder contains the input data for a non-georeferenced MultiTrack workflow. It is intended for image sequences captured with a camera rather than georeferenced raster data.
 
 ## Required files
 
@@ -36,4 +36,4 @@ output/02_example_non_georeferenced/
 
 Depth images and 3D displacement conversion are not part of this initial example. They can be added as a later extension.
 
-The files currently present are empty placeholders and must be replaced with valid data before running PyImageTrack.
+The files currently present are empty placeholders and must be replaced with valid data before running MultiTrack.

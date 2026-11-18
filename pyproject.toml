@@ -3,7 +3,7 @@ requires = ["setuptools>=61", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "PyImageTrack"
+name = "MultiTrack"
 version = "0.2"
 description = "A Python library for image tracking on rock glaciers"
 authors = [
@@ -34,15 +34,15 @@ dependencies = [
 ]
 
 [project.scripts]
-pyimagetrack-run = "PyImageTrack.run_pipeline:main"
-pyimagetrack-batch = "PyImageTrack.BatchProcessor:main"
+multitrack-run = "MultiTrack.run_pipeline:main"
+multitrack-batch = "MultiTrack.BatchProcessor:main"
 
 [tool.setuptools]
 include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["PyImageTrack*"]
+include = ["MultiTrack*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

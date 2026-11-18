@@ -1,6 +1,6 @@
 # Absolute Beginner Installation (CLI)
 
-This guide explains how to install PyImageTrack from scratch.
+This guide explains how to install MultiTrack from scratch.
 It assumes no prior Python or Git experience.
 
 ---
@@ -17,8 +17,8 @@ sudo apt install -y python3 python3-venv python3-pip git
 Download the repository:
 ```bash
 cd ~
-git clone https://github.com/lisasophie/PyImageTrack.git
-cd PyImageTrack
+git clone https://github.com/lisasophie/MultiTrack.git
+cd MultiTrack
 ```
 
 Create and activate a virtual environment:
@@ -42,7 +42,7 @@ The example files are placeholders and are not runnable until valid images, shap
 
 Run the pipeline with a config:
 ```bash
-pyimagetrack-run --config configs/your_config.toml
+multitrack-run --config configs/your_config.toml
 ```
 
 ---
@@ -61,8 +61,8 @@ Install Git:
 Download the repository:
 ```powershell
 cd "$env:USERPROFILE\Documents"
-git clone https://github.com/lisasophie/PyImageTrack.git
-cd PyImageTrack
+git clone https://github.com/lisasophie/MultiTrack.git
+cd MultiTrack
 ```
 
 Create and activate a virtual environment:
@@ -91,14 +91,14 @@ The example files are placeholders and are not runnable until valid images, shap
 
 Run the pipeline with a config:
 ```powershell
-pyimagetrack-run --config configs\your_config.toml
+multitrack-run --config configs\your_config.toml
 ```
 
 ---
 
 ## Quickstart (Every Run)
 
-After installation, these are the steps you repeat each time you want to run PyImageTrack.
+After installation, these are the steps you repeat each time you want to run MultiTrack.
 
 For a first run, use a completed example configuration. The configuration, input folder, and output folder use matching names:
 
@@ -110,16 +110,16 @@ output/00_example_two_images/
 
 Linux:
 ```bash
-cd ~/PyImageTrack
+cd ~/MultiTrack
 source .venv/bin/activate
-pyimagetrack-run --config configs/00_example_two_images.toml
+multitrack-run --config configs/00_example_two_images.toml
 ```
 
 Windows (PowerShell):
 ```powershell
-cd $env:USERPROFILE\Documents\PyImageTrack
+cd $env:USERPROFILE\Documents\MultiTrack
 .\.venv\Scripts\activate
-pyimagetrack-run --config configs\00_example_two_images.toml
+multitrack-run --config configs\00_example_two_images.toml
 ```
 
 For your own data, copy an example TOML file, change its input and output paths, and adjust the processing parameters as needed.
@@ -128,7 +128,7 @@ For your own data, copy an example TOML file, change its input and output paths,
 
 ## Command-Line Options
 
-The `pyimagetrack-run` command supports the following options:
+The `multitrack-run` command supports the following options:
 
 - `--config` (required): Path to TOML configuration file
 - `--verbose`: Enable verbose output with detailed information about processing steps
@@ -138,12 +138,12 @@ The `pyimagetrack-run` command supports the following options:
 
 Run with verbose output:
 ```bash
-pyimagetrack-run --config configs/your_config.toml --verbose
+multitrack-run --config configs/your_config.toml --verbose
 ```
 
 Run in quiet mode (minimal output):
 ```bash
-pyimagetrack-run --config configs/your_config.toml --quiet
+multitrack-run --config configs/your_config.toml --quiet
 ```
 
 ---
@@ -256,7 +256,7 @@ Date tokens in filenames and CSV files are parsed flexibly:
 For processing multiple configurations with automatic filtering based on identifiers, use the batch processing command:
 
 ```bash
-pyimagetrack-batch \
+multitrack-batch \
   --table-a path/to/table_a.csv \
   --config-col config_name \
   --class-col-a class \

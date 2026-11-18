@@ -1,6 +1,6 @@
-# PyImageTrack/Cache.py
+# MultiTrack/Cache.py
 """
-Caching module for PyImageTrack.
+Caching module for MultiTrack.
 
 This module provides functions for saving and loading alignment, tracking, and
 level of detection (LoD) results to/from disk. Caching improves performance by
@@ -20,14 +20,14 @@ from rasterio.transform import array_bounds
 from affine import Affine
 import warnings
 
-from PyImageTrack.CreateGeometries.HandleGeometries import make_safe_bounds_from_buffer
-from PyImageTrack.ImageTracking.ImagePair import ImagePair
-from PyImageTrack.Parameters import FilterParameters, AlignmentParameters
-from PyImageTrack.Utils import normalize_image_shape
-from PyImageTrack.DataProcessing.DataPostprocessing import filter_outliers_full
+from MultiTrack.CreateGeometries.HandleGeometries import make_safe_bounds_from_buffer
+from MultiTrack.ImageTracking.ImagePair import ImagePair
+from MultiTrack.Parameters import FilterParameters, AlignmentParameters
+from MultiTrack.Utils import normalize_image_shape
+from MultiTrack.DataProcessing.DataPostprocessing import filter_outliers_full
 
-from PyImageTrack.ConsoleOutput import get_console
-from PyImageTrack.Parameters.TrackingParameters import TrackingParameters
+from MultiTrack.ConsoleOutput import get_console
+from MultiTrack.Parameters.TrackingParameters import TrackingParameters
 
 
 def _sha256(path: str) -> str:

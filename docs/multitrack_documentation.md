@@ -1,11 +1,11 @@
-# PyImageTrack Documentation
+# MultiTrack Documentation
 
 Version: 0.2
 Date: 2026-02-18
 
 
 <!-- TOC -->
-* [PyImageTrack Documentation](#pyimagetrack-documentation)
+* [MultiTrack Documentation](#multitrack-documentation)
   * [Overview](#overview)
   * [Running The Pipeline](#running-the-pipeline)
   * [Command-Line Interface Options](#command-line-interface-options)
@@ -33,8 +33,8 @@ Date: 2026-02-18
 <!-- TOC -->
 
 ## Overview
-PyImageTrack provides alignment and feature tracking for georeferenced imagery, with optional filtering and output visualization.
-The main entry point is the CLI command `pyimagetrack-run`, configured via TOML files in `configs/`.
+MultiTrack provides alignment and feature tracking for georeferenced imagery, with optional filtering and output visualization.
+The main entry point is the CLI command `multitrack-run`, configured via TOML files in `configs/`.
 
 ## Gradient Magnitude Enhancement
 
@@ -72,14 +72,14 @@ remote-sensing registration, but does not define this preprocessing method.
 
 ## Running The Pipeline
 ```
-pyimagetrack-run --config configs/example_config.toml
+multitrack-run --config configs/example_config.toml
 ```
 Config paths are resolved relative to the repo root.
-The CLI invokes `PyImageTrack.run_pipeline:main` under the hood.
+The CLI invokes `MultiTrack.run_pipeline:main` under the hood.
 
 ## Command-Line Interface Options
 
-The `pyimagetrack-run` command provides several options for controlling output verbosity and logging.
+The `multitrack-run` command provides several options for controlling output verbosity and logging.
 
 ### Basic Options
 
@@ -93,7 +93,7 @@ The `pyimagetrack-run` command provides several options for controlling output v
 
 ### Logging Options
 
-- `--log-file PATH`: Specify a custom log file path. If not provided, logs are written to `pyimagetrack.log` in the output folder.
+- `--log-file PATH`: Specify a custom log file path. If not provided, logs are written to `multitrack.log` in the output folder.
 - `--log-level LEVEL`: Set the logging level for file output. Available levels: DEBUG, INFO, WARNING, ERROR, CRITICAL. Default: INFO.
 - `--log-max-bytes BYTES`: Maximum size of log file before rotation. Default: 10MB.
 - `--log-backup-count COUNT`: Number of backup log files to keep. Default: 5.
@@ -124,26 +124,26 @@ Use `--no-color` to disable ANSI color codes in terminal output. This is useful 
 
 ```bash
 # Verbose run with debug logging
-pyimagetrack-run --config configs/example_config.toml --verbose --log-level DEBUG
+multitrack-run --config configs/example_config.toml --verbose --log-level DEBUG
 
 # Quiet run with custom log file
-pyimagetrack-run --config configs/example_config.toml --quiet --log-file /path/to/custom.log
+multitrack-run --config configs/example_config.toml --quiet --log-file /path/to/custom.log
 
 # Disable colors for CI/CD
-pyimagetrack-run --config configs/example_config.toml --no-color
+multitrack-run --config configs/example_config.toml --no-color
 ```
 
 ## Batch Processing
 
 
-PyImageTrack supports batch processing of multiple configurations with automatic filtering based on identifiers extracted from filenames. This is useful when processing multiple rock glaciers or similar datasets.
+MultiTrack supports batch processing of multiple configurations with automatic filtering based on identifiers extracted from filenames. This is useful when processing multiple rock glaciers or similar datasets.
 
 ### Command-Line Interface
 
-The `pyimagetrack-batch` command processes multiple configurations using two CSV tables:
+The `multitrack-batch` command processes multiple configurations using two CSV tables:
 
 ```bash
-pyimagetrack-batch --table-a table_a.csv --config-col config_name --class-col-a class \
+multitrack-batch --table-a table_a.csv --config-col config_name --class-col-a class \
                   --table-b table_b.csv --identifier-col identifier --class-col-b class
 ```
 
@@ -226,7 +226,7 @@ When processing identifier `9109`, these become:
 
 ### Important Notes
 
-- In single config mode (`pyimagetrack-run`), identifiers are completely ignored - the system works as before
+- In single config mode (`multitrack-run`), identifiers are completely ignored - the system works as before
 - Only images with the same identifier can be processed together in batch mode
 - Files without identifiers are skipped in batch mode
 - The batch processor automatically looks for config files in the `configs/` folder if not found at the specified path
@@ -236,7 +236,7 @@ When processing identifier `9109`, these become:
 The package provides the possibility of accessing the tracking routine from another Python script. This is done using
 the `run_from_config` function that can be imported by
 ```
-from PyImageTrack import run_from_config
+from MultiTrack import run_from_config
 ```
 IMPORTANT: When calling the tracking routine from within another Python Script or Project, the process must always be
 guarded in the following way
@@ -250,7 +250,7 @@ safety measure, the tracking routine will be called several times with identical
 
 ## Tracking of oblique images
 
-PyImageTrack provides the possibility to track oblique non-georeferenced images. The images can be provided in different
+MultiTrack provides the possibility to track oblique non-georeferenced images. The images can be provided in different
 file formats (e.g. .jpg, .png, .tiff) and will be read using a trivial coordinate reference system based on the image's
 pixels. Thus, they will be treated similarly as a non-georeferenced image in GIS systems. It is therefore
 possible to define the moving and stable areas as shapefiles for example in QGIS, and remove their (incorrect) CRS
@@ -352,7 +352,7 @@ Extracts available identifiers from files in the input folder.
 Runs batch processing by matching classes between table A and table B.
 
 ### main(argv=None)
-CLI entrypoint for `pyimagetrack-batch`.
+CLI entrypoint for `multitrack-batch`.
 
 ## Module: ConsoleOutput.py
 Centralized console and logging output helpers.
@@ -381,7 +381,7 @@ Resets the shared ConsoleOutput instance.
 When calling `run_from_config()` from Python scripts, you can pass the same options as the CLI:
 
 ```python
-from PyImageTrack import run_from_config
+from MultiTrack import run_from_config
 
 if __name__ == "__main__":
     run_from_config(
@@ -399,7 +399,7 @@ if __name__ == "__main__":
 For batch processing with identifier filtering:
 
 ```python
-from PyImageTrack import run_from_config
+from MultiTrack import run_from_config
 
 if __name__ == "__main__":
     run_from_config(
@@ -421,7 +421,7 @@ if __name__ == "__main__":
 - `verbose` (bool): Enable verbose output. Default: False
 - `quiet` (bool): Enable quiet mode. Default: False
 - `use_colors` (bool): Use ANSI colors in terminal output. Default: True
-- `log_file` (str): Path to log file. Default: None (uses `pyimagetrack.log` in output folder)
+- `log_file` (str): Path to log file. Default: None (uses `multitrack.log` in output folder)
 - `log_level` (str): Logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL). Default: INFO
 - `log_max_bytes` (int): Maximum log file size before rotation in bytes. Default: 10MB
 - `log_backup_count` (int): Number of backup log files to keep. Default: 5
@@ -611,7 +611,7 @@ Converts per-year delta extents into effective search extents by adding half-cel
     (posx, negx, posy, negy) effective extents in pixels.
 
 ### run_from_config(config_path: str, verbose: bool = False, quiet: bool = False, use_colors: bool = True, log_file: str = None, log_level: str = 'INFO', log_max_bytes: int = 10 * 1024 * 1024, log_backup_count: int = 5, identifier: Optional[str] = None)
-Runs the full PyImageTrack pipeline from a configuration file.
+Runs the full MultiTrack pipeline from a configuration file.
 
 This function orchestrates the complete processing workflow:
 - Collects image pairs from input folder/CSV
@@ -635,7 +635,7 @@ This function orchestrates the complete processing workflow:
     Use ANSI colors in terminal output. Default is True.
 
 ``log_file`` : str or None
-    Path to log file. Default is None (uses `pyimagetrack.log` in output folder).
+    Path to log file. Default is None (uses `multitrack.log` in output folder).
 
 ``log_level`` : str
     Logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL). Default is 'INFO'.
@@ -973,14 +973,14 @@ steps = ["adaptive_gamma"]
 Adding `"adaptive_gamma"` to `steps` is sufficient; the method has no
 additional parameters.
 
-For each image and band, PyImageTrack uses Wang et al. (2022), Section 3.1:
+For each image and band, MultiTrack uses Wang et al. (2022), Section 3.1:
 `gamma = 1 / (2 ** (I_mean / I_max))` and
 `I_out = I_max * (I_in / I_max) ** gamma`.
 Only finite, valid and unmasked pixels contribute to the mean and maximum.
 Zero bands are left unchanged, invalid pixels retain their original values,
 and negative valid intensities are rejected. Grayscale and arbitrary
 multiband arrays are supported without 8-bit conversion; channels are
-processed independently. This is a PyImageTrack extension—the publication
+processed independently. This is a MultiTrack extension—the publication
 evaluates the method on grayscale images. For non-negative data with a
 positive maximum, gamma lies between 0.5 and 1, so this is a brightness
 enhancement rather than bidirectional exposure correction.
@@ -1066,7 +1066,7 @@ steps = ["unsharp_masking"]
 unsharp_masking = [1.0, 1.0] # sigma, amount
 ```
 
-For each band, PyImageTrack computes `B = G_sigma * I` and reconstructs
+For each band, MultiTrack computes `B = G_sigma * I` and reconstructs
 `I_USM = I + amount * (I - B)`. The defaults (`sigma = 1.0`, `amount = 1.0`)
 are implementation choices. Gaussian filtering uses reflected image
 boundaries; NoData, non-finite and custom-mask pixels are excluded through
@@ -2411,8 +2411,8 @@ Scatter plot of movement row vs column directions.
 ``None``
 
 ## Package __init__.py
-The top-level `src/PyImageTrack/__init__.py` is a namespace package wrapper. It optionally appends a
-`PyImageTrack_scripts` subdirectory to `__path__` to support legacy imports.
+The top-level `src/MultiTrack/__init__.py` is a namespace package wrapper. It optionally appends a
+`MultiTrack_scripts` subdirectory to `__path__` to support legacy imports.
 
 ### __getattr__(name: str)
 Package-level lazy/compatibility attribute resolver.

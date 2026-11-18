@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-PyImageTrack Pipeline Orchestrator
+MultiTrack Pipeline Orchestrator
 
-This module provides the main pipeline orchestrator for PyImageTrack, which:
+This module provides the main pipeline orchestrator for MultiTrack, which:
 - Loads configuration from TOML files
 - Aligns image pairs using cross-correlation
 - Tracks movement between images
@@ -27,8 +27,8 @@ from typing import Optional
 import logging
 import warnings
 
-from PyImageTrack.DataProcessing.ImageEnhancement import normalize_image_enhancement
-from PyImageTrack.DataProcessing.ImagePreprocessing import undistort_polygon
+from MultiTrack.DataProcessing.ImageEnhancement import normalize_image_enhancement
+from MultiTrack.DataProcessing.ImagePreprocessing import undistort_polygon
 
 try:
     import tomllib
@@ -434,9 +434,9 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
                     log_level: str = 'INFO', log_max_bytes: int = 10 * 1024 * 1024,
                     log_backup_count: int = 5, identifier: Optional[str] = None):
     """
-    Run the PyImageTrack pipeline from a configuration file.
+    Run the MultiTrack pipeline from a configuration file.
 
-    This is the main entry point for the PyImageTrack pipeline. It processes
+    This is the main entry point for the MultiTrack pipeline. It processes
     all image pairs specified in the configuration file, performing alignment,
     tracking, filtering, and output generation as configured.
 
@@ -451,7 +451,7 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
     use_colors : bool, optional
         Use ANSI colors in terminal output. Default is True.
     log_file : str, optional
-        Path to log file. If None or "auto", uses "pyimagetrack.log" in the
+        Path to log file. If None or "auto", uses "multitrack.log" in the
         output folder. Default is None.
     log_level : str, optional
         Logging level for file output. Must be one of: "DEBUG", "INFO",
@@ -504,7 +504,7 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
     # Setup log file path
     if log_file is None or log_file == "auto":
         # Use a single rotating log file instead of timestamped files
-        log_file_path = Path(output_folder) / "pyimagetrack.log"
+        log_file_path = Path(output_folder) / "multitrack.log"
     else:
         log_file_path = Path(log_file)
 
@@ -1397,7 +1397,7 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
     console.print_summary(successes, skipped, total_elapsed=total_elapsed)
     if successes:
         console.print("\n==================================================")
-        console.print("PyImageTrack processing finished")
+        console.print("MultiTrack processing finished")
         console.print("\nResults directories:")
         for result_path in result_paths:
             console.print(str(result_path))
@@ -1410,7 +1410,7 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
 # ==============================
 def main(argv=None):
     """
-    Command-line interface entry point for PyImageTrack.
+    Command-line interface entry point for MultiTrack.
 
     Parses command-line arguments and runs the pipeline.
 
@@ -1420,14 +1420,14 @@ def main(argv=None):
         Command-line arguments. If None, uses sys.argv. Default is None.
     """
     parser = argparse.ArgumentParser(
-        description="PyImageTrack: Image alignment and movement tracking pipeline"
+        description="MultiTrack: Image alignment and movement tracking pipeline"
     )
     parser.add_argument("--config", required=True, help="Path to TOML config file")
     parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
     parser.add_argument("--quiet", action="store_true", help="Enable quiet mode (minimal output)")
     parser.add_argument("--no-color", action="store_true", help="Disable colored output")
     parser.add_argument("--log-file", type=str, default=None,
-                       help="Path to log file (default: pyimagetrack.log in output folder)")
+                       help="Path to log file (default: multitrack.log in output folder)")
     parser.add_argument("--log-level", type=str, default="INFO",
                        choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
                        help="Logging level for file output (default: INFO)")

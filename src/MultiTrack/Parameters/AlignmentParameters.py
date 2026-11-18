@@ -1,4 +1,4 @@
-# PyImageTrack/Parameters/AlignmentParameters.py
+# MultiTrack/Parameters/AlignmentParameters.py
 class AlignmentParameters:
     """
     Container for alignment-related parameters.

@@ -1,6 +1,6 @@
 # Example 00: Two images
 
-This folder contains the input data for the simplest PyImageTrack workflow: comparing two images.
+This folder contains the input data for the simplest MultiTrack workflow: comparing two images.
 
 ## Required files
 
@@ -33,4 +33,4 @@ The input and output paths in that file must point to this folder and to:
 output/00_example_two_images/
 ```
 
-The files currently present are empty placeholders and must be replaced with valid data before running PyImageTrack.
+The files currently present are empty placeholders and must be replaced with valid data before running MultiTrack.

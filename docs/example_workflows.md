@@ -1,6 +1,6 @@
 # Example workflows
 
-PyImageTrack includes two example workflows for getting started. The examples use the same structure as the regular project data:
+MultiTrack includes two example workflows for getting started. The examples use the same structure as the regular project data:
 
 ```text
 configs/<example>.toml
@@ -35,7 +35,7 @@ stable_area.dbf
 stable_area.prj
 ```
 
-This example is intended to explain the basic PyImageTrack workflow without an image-date table or a custom image-pair table.
+This example is intended to explain the basic MultiTrack workflow without an image-date table or a custom image-pair table.
 
 ## Example 01: Image series
 

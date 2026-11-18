@@ -1,5 +1,5 @@
 # ==============================================================================
-# PyImageTrack Configuration File
+# MultiTrack Configuration File
 # ==============================================================================
 # This configuration file controls all parameters for the image tracking pipeline.
 # Sections are organized in the order of the processing workflow.

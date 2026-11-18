@@ -10,7 +10,7 @@ from shapely.geometry import box
 
 @pytest.mark.parametrize("minimum_ratio", [0.0, 0.1])
 def test_tracking_quality_counts_only_matches_passing_threshold(monkeypatch, minimum_ratio):
-    module = importlib.import_module("PyImageTrack.ImageTracking.ImagePair")
+    module = importlib.import_module("MultiTrack.ImageTracking.ImagePair")
     pair = module.ImagePair.__new__(module.ImagePair)
     area = gpd.GeoDataFrame(geometry=[box(0, 0, 10, 10)], crs="EPSG:32632")
     pair.crs = area.crs

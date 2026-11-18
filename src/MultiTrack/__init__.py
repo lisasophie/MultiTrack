@@ -1,4 +1,4 @@
-"""PyImageTrack package."""
+"""MultiTrack package."""
 
 # Lazy import to prevent RuntimeWarning when running as module after package import
 # See: https://docs.python.org/3/library/runpy.html#notes

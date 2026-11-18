@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-PyImageTrack Batch Processor
+MultiTrack Batch Processor
 
-This module provides batch processing functionality for PyImageTrack, allowing
+This module provides batch processing functionality for MultiTrack, allowing
 multiple configurations to be processed with automatic filtering based on
 identifiers extracted from filenames.
 
@@ -287,7 +287,7 @@ def run_batch(table_a_path: str, config_col: str, class_col_a: str,
     )
     
     console.show_batch_banner(mode='start')
-    console.info("Starting PyImageTrack batch processing")
+    console.info("Starting MultiTrack batch processing")
     
     # Read tables
     console.info(f"Reading Table A from: {table_a_path}")
@@ -415,7 +415,7 @@ def main(argv=None):
     import argparse
     
     parser = argparse.ArgumentParser(
-        description="PyImageTrack Batch Processor: Process multiple configs with identifier filtering"
+        description="MultiTrack Batch Processor: Process multiple configs with identifier filtering"
     )
     parser.add_argument("--table-a", required=True, 
                        help="Path to Table A CSV file (config mapping)")
@@ -433,7 +433,7 @@ def main(argv=None):
     parser.add_argument("--quiet", action="store_true", help="Enable quiet mode (minimal output)")
     parser.add_argument("--no-color", action="store_true", help="Disable colored output")
     parser.add_argument("--log-file", type=str, default=None,
-                       help="Path to log file (default: pyimagetrack.log in output folder)")
+                       help="Path to log file (default: multitrack.log in output folder)")
     parser.add_argument("--log-level", type=str, default="INFO",
                        choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
                        help="Logging level for file output (default: INFO)")

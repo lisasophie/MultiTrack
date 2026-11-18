@@ -1,6 +1,6 @@
 import pytest
 
-from PyImageTrack.run_pipeline import run_from_config
+from MultiTrack.run_pipeline import run_from_config
 
 
 @pytest.mark.skip(reason="Example configurations will be filled later")

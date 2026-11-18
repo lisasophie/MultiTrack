@@ -431,7 +431,7 @@ def _apply_percentile_stretch(image_matrix, valid_mask, lower_percentile, upper_
 def _apply_adaptive_gamma(image_matrix, valid_mask):
     """Apply Wang et al. adaptive gamma correction independently per band.
 
-    The per-band extension to multichannel data is a PyImageTrack decision;
+    The per-band extension to multichannel data is a MultiTrack decision;
     the cited publication describes the method for grayscale images.
     """
     image = np.asarray(image_matrix)

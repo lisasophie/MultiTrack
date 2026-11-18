@@ -4,7 +4,7 @@ import numpy as np
 import logging
 import datetime as dt
 
-from PyImageTrack.ConsoleOutput import get_console
+from MultiTrack.ConsoleOutput import get_console
 
 
 def calculate_3d_position_from_depth_image(points: np.ndarray, depth_image: np.ndarray,

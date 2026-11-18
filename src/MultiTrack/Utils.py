@@ -1,6 +1,6 @@
-# PyImageTrack/Utils.py
+# MultiTrack/Utils.py
 """
-Utility functions for PyImageTrack.
+Utility functions for MultiTrack.
 
 This module provides helper functions for:
 - Date parsing and formatting

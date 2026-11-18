@@ -1,6 +1,6 @@
 # Example 01: Image series
 
-This folder contains the input data for a PyImageTrack time-series workflow. Several images are compared over time, usually using consecutive image pairs.
+This folder contains the input data for a MultiTrack time-series workflow. Several images are compared over time, usually using consecutive image pairs.
 
 ## Required files
 
@@ -35,4 +35,4 @@ The input and output paths in that file must point to this folder and to:
 output/01_example_image_series/
 ```
 
-The files currently present are empty placeholders and must be replaced with valid data before running PyImageTrack.
+The files currently present are empty placeholders and must be replaced with valid data before running MultiTrack.

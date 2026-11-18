@@ -8,15 +8,15 @@ from affine import Affine
 from shapely.geometry import Point
 from datetime import datetime
 
-from PyImageTrack.DataProcessing.ImagePreprocessing import (
+from MultiTrack.DataProcessing.ImagePreprocessing import (
     check_channels_compatible,
     harmonize_dtypes,
     harmonize_resolution,
 )
-from PyImageTrack.Utils import collect_pairs
-from PyImageTrack.run_pipeline import _get, _load_config, _require, _resolve_path
-from PyImageTrack.Cache import load_alignment_cache, save_alignment_cache
-from PyImageTrack.DataProcessing.DataPostprocessing import (
+from MultiTrack.Utils import collect_pairs
+from MultiTrack.run_pipeline import _get, _load_config, _require, _resolve_path
+from MultiTrack.Cache import load_alignment_cache, save_alignment_cache
+from MultiTrack.DataProcessing.DataPostprocessing import (
     filter_lod_points,
     prepare_tracking_results_for_filtering,
 )
