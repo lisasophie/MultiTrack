@@ -921,9 +921,6 @@ The pipeline supports optional image enhancement before alignment and tracking. 
 `[image_enhancement]` section in the TOML config:
 
 ```toml
-[flags]
-do_image_enhancement = true
-
 [image_enhancement]
 image_enhancement_steps = ["clahe"]
 
@@ -1126,7 +1123,7 @@ custom-mask mode. NoData values are always excluded. With ``custom_mode =
 with the technical NoData mask.
 
 #### None (no enhancement)
-- Set `do_image_enhancement = false` or use `image_enhancement_steps = []`.
+- Set `image_enhancement_steps = []`.
 
 ### Internal image representation
 
@@ -1157,7 +1154,7 @@ Each processing step generates a code that appears in the output path:
 
 When certain processing steps are disabled and not loaded from cache, the output path uses special "none" codes:
 
-- **Enhancement**: If `do_image_enhancement = false`, the path uses `E_none`
+- **Enhancement**: If `image_enhancement_steps = []`, the path uses `E_none`
 
 The enhancement code contains short method codes in processing order and a
 short hash of the complete normalized configuration. Therefore, parameter
