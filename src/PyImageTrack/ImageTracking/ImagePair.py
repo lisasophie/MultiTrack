@@ -921,7 +921,7 @@ class ImagePair:
                 self.safe_image_bounds_tracking.geometry.iloc[0])].copy()
         else:
             tracking_area = gpd.GeoDataFrame(tracking_area.intersection(self.safe_image_bounds_tracking))
-            tracking_area.rename(columns={0: 'geometry'}, inplace=True)
+            tracking_area = tracking_area.rename(columns={0: 'geometry'})
             tracking_area.set_geometry('geometry', inplace=True)
         if points_to_be_tracked is None:
             points_to_be_tracked = grid_points_on_polygon_by_distance(

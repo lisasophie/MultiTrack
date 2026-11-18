@@ -310,7 +310,7 @@ def harmonize_resolution(image1_matrix: np.ndarray, image2_matrix: np.ndarray,
             # 2D case
             image1_matrix = scipy.ndimage.zoom(image1_matrix, zoom_factors, order=3, mode='constant', cval=0)
         
-        image1_transform = image1_transform * Affine.scale(factor1_w, factor1_h)
+    image1_transform = image1_transform @ Affine.scale(factor1_w, factor1_h)
     
     # Convert image2 if needed
     if factor2_h > 1.0 or factor2_w > 1.0:

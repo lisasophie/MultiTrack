@@ -385,5 +385,7 @@ def make_safe_bounds_from_buffer(px_size, buffer, base_polygon, crs):
     safe_bounds.set_geometry("geometry", inplace=True)
     # Fallback for non-georeferenced situation
     if crs is None:
-        safe_bounds = safe_bounds.geometry.map(lambda g: shapely.ops.transform(lambda x, y: (-y, -x), g))
+        safe_bounds = safe_bounds.geometry.map(
+            lambda g: shapely.transform(g, lambda x, y: (-y, -x), interleaved=False)
+        )
     return safe_bounds
