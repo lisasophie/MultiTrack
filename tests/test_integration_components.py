@@ -129,6 +129,7 @@ def test_alignment_cache_roundtrip(tmp_path: Path):
         depth_image2=None,
         tracked_control_points=None,
         crs=None,
+        alignment_transformation_matrix=None,
     )
     save_alignment_cache(
         original,
