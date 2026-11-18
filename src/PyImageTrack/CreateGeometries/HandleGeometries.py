@@ -73,10 +73,11 @@ def grid_points_on_polygon_by_distance(polygon: gpd.GeoDataFrame,
         raise ValueError("polygon GeoDataFrame must contain a 'geometry' column")
     if distance_of_points <= 0:
         raise ValueError(f"distance_of_points must be positive, got {distance_of_points}")
-    minx = polygon.bounds.loc[0, 'minx']
-    miny = polygon.bounds.loc[0, 'miny']
-    maxx = polygon.bounds.loc[0, 'maxx']
-    maxy = polygon.bounds.loc[0, 'maxy']
+    bounds = polygon.geometry.bounds
+    minx = bounds['minx'].min()
+    miny = bounds['miny'].min()
+    maxx = bounds['maxx'].max()
+    maxy = bounds['maxy'].max()
 
     extent_corners = gpd.GeoDataFrame(["minx_miny", "maxx_miny", "minx_maxy", "maxx_maxy"],
                                       columns=["names"],
@@ -98,7 +99,7 @@ def grid_points_on_polygon_by_distance(polygon: gpd.GeoDataFrame,
             points.append(shapely.geometry.Point(x, y))
 
     points = gpd.GeoDataFrame(crs=polygon.crs, geometry=points)
-    points = points[points.intersects(polygon.geometry[0])]
+    points = points[points.intersects(polygon.geometry.unary_union)]
 
     console = get_console()
     if polygon.crs is not None:

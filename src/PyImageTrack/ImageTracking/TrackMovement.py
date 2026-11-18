@@ -879,7 +879,9 @@ def track_movement_lsm(image1_matrix, image2_matrix, image_transform, points_to_
             raise ValueError(
                 "Was not able to track any points with a cross-correlation higher than the cross-correlation "
                 "threshold. The highest cross-correlation values were\n" + str(tracked_pixels[["row", "column","correlation_coefficient"]].head(10)) + "\n(None-values may signify problems during tracking).")
-        return tracked_pixels_above_cc_threshold
+        # Keep rejected matches so alignment output can document every generated
+        # control point and explain why it was not used for the transformation.
+        return tracked_pixels
 
     if "correlation_coefficient" not in save_columns and "correlation_coefficient" in tracked_pixels_above_cc_threshold.columns:
         tracked_pixels_above_cc_threshold = tracked_pixels_above_cc_threshold.drop(columns="correlation_coefficient")

@@ -178,11 +178,43 @@ def align_images_lsm_scarce(image1_matrix, image2_matrix, image_transform, refer
                                                               "correlation_coefficient"],
                                                 task_label="[~] Tracking points for alignment"
                                                 )
-    tracked_control_pixels_valid = tracked_control_pixels[tracked_control_pixels["movement_row_direction"].notna()]
+    tracked_control_pixels_valid = tracked_control_pixels[
+        tracked_control_pixels["movement_row_direction"].notna()
+    ].copy()
+
+    tracked_control_pixels["alignment_valid"] = False
+    tracked_control_pixels["alignment_invalid_reason"] = "tracking_failed"
+    tracked_control_pixels.loc[
+        tracked_control_pixels["movement_row_direction"].notna(),
+        "alignment_invalid_reason",
+    ] = "below_correlation_threshold"
+    correlation_threshold = alignment_parameters.cross_correlation_threshold_alignment
+    correlation_valid = (
+        tracked_control_pixels["correlation_coefficient"] > correlation_threshold
+    )
+    tracked_control_pixels.loc[
+        tracked_control_pixels["movement_row_direction"].notna() & correlation_valid,
+        "alignment_invalid_reason",
+    ] = "valid"
+    tracked_control_pixels.loc[
+        tracked_control_pixels["movement_row_direction"].notna() & correlation_valid,
+        "alignment_valid",
+    ] = True
 
     if maximal_alignment_movement is not None:
         tracked_control_pixels_valid = tracked_control_pixels_valid[
             tracked_control_pixels_valid["movement_distance_pixels"] <= maximal_alignment_movement]
+        over_limit = (
+            tracked_control_pixels["movement_row_direction"].notna()
+            & correlation_valid
+            & (tracked_control_pixels["movement_distance_pixels"] > maximal_alignment_movement)
+        )
+        tracked_control_pixels.loc[over_limit, "alignment_valid"] = False
+        tracked_control_pixels.loc[over_limit, "alignment_invalid_reason"] = "maximal_movement_exceeded"
+
+    tracked_control_pixels_valid = tracked_control_pixels[
+        tracked_control_pixels["alignment_valid"]
+    ].copy()
 
     console = get_console()
     total_points = len(reference_area_point_grid)
@@ -197,7 +229,7 @@ def align_images_lsm_scarce(image1_matrix, image2_matrix, image_transform, refer
                                                                        "threshold of "
                          + str(alignment_parameters.cross_correlation_threshold_alignment) + ".\nAborting alignment of images.")
         if return_alignment_transformation_matrix:
-            return [image1_matrix, image2_matrix, tracked_control_pixels_valid, np.array([[1, 0, 0],[0,1,0]])]
+            return [image1_matrix, image2_matrix, tracked_control_pixels, np.array([[1, 0, 0],[0,1,0]])]
         return [image1_matrix, image2_matrix, tracked_control_pixels_valid]
 
     percentage = (valid_points / total_points * 100) if total_points > 0 else 0
@@ -287,7 +319,11 @@ def align_images_lsm_scarce(image1_matrix, image2_matrix, image_transform, refer
         raise ValueError(f"image1_matrix has unexpected shape {image1_matrix.shape} after squeezing")
 
     if return_alignment_transformation_matrix:
-        return [image1_matrix, moved_image2_matrix, tracked_control_pixels_valid, sampling_transformation_matrix]
+        tracked_control_pixels.loc[tracked_control_pixels_valid.index, "new_row"] = tracked_control_pixels_valid["new_row"]
+        tracked_control_pixels.loc[tracked_control_pixels_valid.index, "new_column"] = tracked_control_pixels_valid["new_column"]
+        tracked_control_pixels.loc[tracked_control_pixels_valid.index, "residuals_row"] = tracked_control_pixels_valid["residuals_row"]
+        tracked_control_pixels.loc[tracked_control_pixels_valid.index, "residuals_column"] = tracked_control_pixels_valid["residuals_column"]
+        return [image1_matrix, moved_image2_matrix, tracked_control_pixels, sampling_transformation_matrix]
 
 
     return [image1_matrix, moved_image2_matrix, tracked_control_pixels_valid]
