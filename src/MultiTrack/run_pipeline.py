@@ -321,6 +321,18 @@ def _resolve_input_path(value: str | None, input_folder: str, config_dir: Path) 
     return None
 
 
+def _resolve_required_path(value: str, section: str, key: str,
+                           input_folder: str, config_dir: Path) -> str:
+    """Resolve a required configured path and report all search locations on failure."""
+    resolved = _resolve_input_path(value, input_folder, config_dir)
+    if resolved is None:
+        raise FileNotFoundError(
+            f"Configuration error: [{section}] {key} = {value!r} could not be found. "
+            f"Searched in '{input_folder}' and relative to '{config_dir}'."
+        )
+    return resolved
+
+
 def _read_polygon_vector(path: str | Path) -> gpd.GeoDataFrame:
     """Read a stable or moving area from a supported vector file."""
     vector_path = Path(path)
@@ -550,27 +562,33 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
 
     pairing_mode = _require(cfg, "pairing", "mode")
 
-    use_no_georeferencing = bool(_get(cfg, "no_georef", "use_no_georeferencing", False))
+    processing_mode = _get(cfg, "processing_mode", "mode", "orthorectified")
+    if processing_mode not in {"orthorectified", "pixel", "3d"}:
+        raise ValueError("processing_mode.mode must be one of: 'orthorectified', 'pixel', or '3d'")
+    use_no_georeferencing = processing_mode in {"pixel", "3d"}
+    convert_to_3d_displacement = processing_mode == "3d"
     if use_no_georeferencing:
         # Suppress NotGeoreferencedWarning throughout the script when using non-georeferenced images
-        # This is expected behavior when use_no_georeferencing = true
+        # This is expected behavior for pixel and 3D processing modes.
         warnings.filterwarnings("ignore", category=rasterio.errors.NotGeoreferencedWarning)
 
-        fake_pixel_size = float(_get(cfg, "no_georef", "fake_pixel_size", 1.0))
-        convert_to_3d_displacement = bool(_get(cfg, "no_georef", "convert_to_3d_displacement", False))
-        undistort_image = bool(_get(cfg, "no_georef", "undistort_image", False))
-        if undistort_image:
-            camera_intrinsics_matrix = np.array(_require(cfg, "no_georef",
-                                                         "camera_intrinsics_matrix"))
-            camera_distortion_coefficients = np.array(_require(cfg, "no_georef",
-                                                               "camera_distortion_coefficients"))
-        else:
-            camera_intrinsics_matrix = None
-            camera_distortion_coefficients = None
+        # Pixel coordinates are the canonical unit for non-georeferenced processing.
+        # A unit pixel size is retained internally for raster transforms and caches.
+        fake_pixel_size = 1.0
+        camera_intrinsics_matrix = _as_optional_value(
+            _get(cfg, "camera", "camera_intrinsics_matrix", None))
+        camera_distortion_coefficients = _as_optional_value(
+            _get(cfg, "camera", "camera_distortion_coefficients", None))
+        undistort_image = camera_distortion_coefficients is not None
         if convert_to_3d_displacement:
+            if camera_intrinsics_matrix is None:
+                raise ValueError("processing_mode.mode = '3d' requires tracking_3d.camera_intrinsics_matrix")
+            camera_intrinsics_matrix = np.array(camera_intrinsics_matrix)
+            if camera_distortion_coefficients is not None:
+                camera_distortion_coefficients = np.array(camera_distortion_coefficients)
 
             camera_to_3d_coordinates_transform = _as_optional_value(
-                _get(cfg, "no_georef", "camera_to_3d_coordinates_transform", None))
+                _get(cfg, "tracking_3d", "camera_to_3d_coordinates_transform", None))
             if camera_to_3d_coordinates_transform is not None:
                 camera_to_3d_coordinates_transform = np.array(camera_to_3d_coordinates_transform)
         else:
@@ -582,6 +600,18 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
         camera_intrinsics_matrix = None
         camera_distortion_coefficients = None
         camera_to_3d_coordinates_transform = None
+
+    if use_no_georeferencing:
+        warnings.filterwarnings(
+            "ignore",
+            message=r".*'crs' was not provided\.  The output dataset will not have projection information defined.*",
+            category=UserWarning,
+            module=r"pyogrio\..*",
+        )
+        console.info(
+            "Vector outputs use pixel/3D coordinates without CRS projection metadata "
+            "because processing_mode is 'pixel' or '3d'."
+        )
 
     downsample_factor = _as_optional_value(_get(cfg, "downsampling", "downsample_factor", 1))
     downsample_factor = int(downsample_factor) if downsample_factor is not None else 1
@@ -815,7 +845,13 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
             poly_outside = None
     
     # Resolve polygon path: check input_folder first, then support absolute paths
-    tracking_geometry_path = _resolve_input_path(tracking_geometry_filename, input_folder, config_dir)
+    tracking_geometry_path = _resolve_required_path(
+        tracking_geometry_filename,
+        geometry_section,
+        "tracking_geometry_filename",
+        input_folder,
+        config_dir,
+    )
     if not os.path.exists(tracking_geometry_path):
         raise FileNotFoundError(f"Tracking geometry file does not exist: {tracking_geometry_path}")
     tracking_geometry = _read_polygon_vector(tracking_geometry_path)

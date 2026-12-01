@@ -254,16 +254,15 @@ MultiTrack provides the possibility to track oblique non-georeferenced images. T
 file formats (e.g. .jpg, .png, .tiff) and will be read using a trivial coordinate reference system based on the image's
 pixels. Thus, they will be treated similarly as a non-georeferenced image in GIS systems. It is therefore
 possible to define the moving and stable areas as shapefiles for example in QGIS, and remove their (incorrect) CRS
-information after creation, by deleting the associated .prj file. If the flag `use_no_georeferencing` is set to `true` 
-in the respective configuration file, the whole tracking pipeline will work in the pixel coordinate system given by the
-image, and thus not require any georeference information. However, this means that also any resulting velocities will be
-given in pixels. For an alternative to this, see [Extracting 3d velocities from depth images](#extracting-3d-velocities-from-depth-images)
+information after creation, by deleting the associated .prj file. Set `[processing_mode] mode = "pixel"` in the configuration
+file to run the whole tracking pipeline in the pixel coordinate system. This mode does not require georeference
+information and reports movement in pixels. For 3D displacement calculation, use `mode = "3d"` instead.
 
 ## Extracting 3d velocities from depth images
 
 For non-georeferenced, oblique images it is possible to convert calculated pixel-velocities obtained as described in 
 [Tracking of oblique images](#tracking-of-oblique-images) to 3d-velocities in metre by providing corresponding depth 
-images. This behaviour is triggered by the flag `convert_to_3d_displacement` in the configuration file and relies on 
+images. This behaviour is triggered by `[processing_mode] mode = "3d"` in the configuration file and relies on
 so-called depth-images that are further described in [Conversion from depth images to 3d-coordinates](#conversion-from-depth-images-to-3d-coordinates).
 Corresponding depth-images are expected to be stored in a subfolder named `Depth_images` of the folder that contains the 
 tracked images (given by `input_folder`in the config file). For a given image with filename `image_filename.jpg`, the
@@ -278,7 +277,7 @@ axis that is perpendicular to the two (the `z`-axis), which we call the depth. T
 given by the distance of the respective world point to the camera perpendicular to the camera plane. A depth-image is a 
 one-channel image that for each pixel of the original image contains the corresponding depth (e.g. in metre). Using this
 information, we can calculate the 3d position of every pixel and thus extract 3d velocities from pixel displacements.
-This behaviour is triggered by the flag `convert_to_3d_displacement` in the config file and adds columns `x_pre`, `y_pre`
+This behaviour is triggered by `[processing_mode] mode = "3d"` in the config file and adds columns `x_pre`, `y_pre`
 and `z_pre` as well as the respective `_post` to the tracking_results dataframe that is saved after each tracking. These
 values are initially given in the camera coordinate system but can be transformed to an arbitrary 3d coordinate system
 by supplying the affine transformation matrix (being a 4d matrix with the last row [0,0,0,1]) from the camera coordinate
@@ -307,8 +306,8 @@ lens distortion. When distortion coefficients are given, all input data is assum
 images, i.e. for example tracking and stable polygons should be defined on the original distorted image. They will be
 modified accordingly during the undistortion step.
 
-Since distortion coefficients are not always readily available, undistorting the images can be switched off by setting
-the flag `undistort_image` to `false`.
+When distortion coefficients are provided, images are undistorted automatically. Set
+`camera_distortion_coefficients = "none"` when the input images are already undistorted.
 
 Contrary to the distortion coefficients, the intrinsic matrix needs to be supplied for the calculation of 3d-coordinates
 of non-georeferenced images. If the intrinsic matrix is not available, it may be sufficient to supply a matrix of the form
@@ -434,7 +433,8 @@ Configs are TOML files and share the same structure. Use `configs/example_config
 - `[paths]`: input/output folders, optional CSVs for dates/pairs.
 - `[polygons]`: stable/moving area shapefiles and CRS.
 - `[pairing]`: pairing mode (`all`, `first_to_all`, `successive`, `custom`).
-- `[no_georef]`: enable for non-ortho images (e.g., JPGs) and configure fake georeferencing and depth-image options.
+- `[processing_mode]`: select `orthorectified`, `pixel`, or `3d` processing.
+- `[tracking_3d]`: configure camera geometry and optional automatic image undistortion for 3D processing.
 - `[downsampling]`: optional downsampling for fast smoke tests.
 - `[flags]`: alignment/tracking/filtering toggles.
 - `[image_enhancement]`: optional image enhancement (CLAHE or percentile stretch) configuration.
@@ -479,18 +479,15 @@ The `[polygons]` section supports an optional fallback mode for defining the sta
 The pipeline supports cropping the image to an extent that is sufficient for the specified stable and moving areas. Therefore, the `image_cropping_buffer` flag must be set under `polygons`. In that case the image will be cropped to the bounding box of the combined stable and moving areas + the specified buffer length, given in CRS units for georeferenced images and pixels for non-georeferenced images.
 This can vastly improve computation times, if the image is not cropped to the stable and moving areas beforehand, and thus allows the usage of a single large image file for the analysis of many small moving areas, while maintaining good computation times.
 
-### [no_georef] options and depth-image settings
-If you enable fake/no-georeferencing via `[no_georef]`, additional options control how non-georeferenced images are
-handled and how optional 3D displacement calculation from depth images is performed.
+### Processing modes and depth-image settings
+The processing mode selects the coordinate system and whether depth images are used.
 
 Example TOML snippet:
 ```toml
-[no_georef]
-use_no_georeferencing = true
-fake_pixel_size = 1                 # CRS units per pixel (e.g., meters per pixel)
-convert_to_3d_displacement = true   # If true, compute 3D displacements using depth images
-undistort_image = true              # If true, undistort both RGB and depth images before tracking
+[processing_mode]
+mode = "3d"                         # "orthorectified", "pixel", or "3d"
 
+[camera]
 # Camera intrinsics: 3x3 matrix in the following format
 camera_intrinsics_matrix = [[fx, s, cx],
                             [0.0, fy, cy],
@@ -498,6 +495,11 @@ camera_intrinsics_matrix = [[fx, s, cx],
 
 # Distortion coefficients: 2 or 4 elements as required by OpenCV (radial +/- tangential)
 camera_distortion_coefficients = [k1, k2]  # or [k1,k2,p1,p2]
+
+[tracking_3d]
+# For each input image, place the matching depth raster in the `Depth_images`
+# subfolder and append `_depth.tiff` to the image filename.
+# Example: `image_2020.jpg` -> `Depth_images/image_2020_depth.tiff`
 
 # Optional 4x4 homogeneous transform mapping camera coords -> target 3D coords
 # Can be used to transform computed 3d image coordinates from the depth image to an arbitrary 3d coordinate system
@@ -508,9 +510,12 @@ camera_to_3d_coordinates_transform = [[r11, r12, r13, t1],
                                       [0.0,  0.0,  0.0,  1.0]]
 ```
 Notes and requirements:
-- `convert_to_3d_displacement`: when true, the pipeline will look for per-image depth rasters and compute 3D displacements.
-- `fake_pixel_size` gives the pixel size used when working without a CRS (units per pixel).
-- `camera_intrinsics_matrix` and `camera_distortion_coefficients` are required if `undistort_image = true` or when computing image→camera coordinate transforms.
+- `mode = "orthorectified"` is for georeferenced orthorectified images.
+- `mode = "pixel"` is for non-georeferenced 2D images and reports movement in pixels.
+- `mode = "3d"` is for non-georeferenced images with corresponding depth rasters.
+- In `mode = "3d"`, depth rasters are loaded from the `Depth_images` subfolder using the `_depth.tiff` suffix.
+- `camera_intrinsics_matrix` is required in `mode = "3d"`.
+- `camera_distortion_coefficients` are optional. If provided, RGB and depth images are undistorted automatically; use `"none"` for already undistorted images.
 - `camera_to_3d_coordinates_transform` must be a 4×4 homogeneous matrix in standard row-major layout:
 - [[R (3×3), t (3×1)], [0 0 0, 1]]. The pipeline applies this matrix directly (no internal transpose) when transforming points.
 - Arrays in TOML are parsed into lists and converted to numpy arrays by the pipeline — use numeric literals (no strings).
@@ -1860,11 +1865,11 @@ Encapsulates a pair of images and the full alignment/tracking/filtering workflow
 
 #### __init__(parameter_dict: dict = None)
 Parameters are read from `parameter_dict`. Common keys:
-- ``use_no_georeferencing``
-- ``fake_pixel_size``
-- ``downsample_factor``
-- ``convert_to_3d_displacement``       # when true, compute 3D displacements using depth rasters
-- ``undistort_image``                 # if true, undistort both image and depth rasters using camera intrinsics
+- ``use_no_georeferencing``            # internally derived from processing_mode.mode
+- ``fake_pixel_size``                  # internal unit pixel size for non-georeferenced processing
+- ``processing_mode``                  # orthorectified, pixel, or 3d
+- ``convert_to_3d_displacement``       # internally derived from processing_mode.mode
+- ``undistort_image``                 # internally derived from distortion coefficients
 - ``camera_intrinsics_matrix``        # 3x3 matrix (if undistortion or 3D conversion is enabled)
 - ``camera_distortion_coefficients``  # 2- or 4-element array (OpenCV format)
 - ``camera_to_3d_coordinates_transform``  # optional 4x4 homogeneous transform for output coordinates
@@ -1893,7 +1898,8 @@ Computes geometry bounds that are safe for sampling near image borders.
 ``None``
 
 #### load_images_from_file(filename_1, observation_date_1, filename_2, observation_date_2, selected_channels=None, NA_value=None)
-Loads and crops images to the intersection, handles fake georeferencing and downsampling, and sets bounds. When operating with fake georeferencing and `convert_to_3d_displacement` enabled, the function will attempt to read corresponding depth rasters using the naming convention described above.
+Loads and crops images to the intersection, handles pixel-mode processing and downsampling, and sets bounds. In
+`[processing_mode] mode = "3d"`, the function attempts to read corresponding depth rasters using the naming convention described above.
 
 #### Parameters
 ``filename_1``, ``filename_2`` : str
