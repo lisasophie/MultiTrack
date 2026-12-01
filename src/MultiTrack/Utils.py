@@ -666,14 +666,44 @@ def collect_pairs(input_folder: str,
 
             if raw_s in id_to_file:
                 return raw_s
-            lead = extract_datetime_from_token(raw)
-            if lead is None:
+            parsed_datetime, parsed_token = extract_datetime_from_token(raw_s)
+            if parsed_datetime is None:
                 raise ValueError(f"Unrecognized pair token: {raw!r}")
 
-            # Try exact match first
-            if lead in id_to_file:
-                return lead
+            token_digits = re.sub(r"\D", "", parsed_token)
+            if len(token_digits) < 4:
+                raise ValueError(f"Unrecognized pair token: {raw!r}")
+            if len(token_digits) >= 10:
+                precision = "second" if len(token_digits) >= 14 else "minute"
+            elif len(token_digits) == 8:
+                precision = "day"
+            elif len(token_digits) == 6:
+                precision = "month"
+            else:
+                precision = "year"
 
+            candidates = []
+            for candidate_id, candidate_datetime in id_to_date.items():
+                if precision == "second":
+                    matches = candidate_datetime == parsed_datetime
+                elif precision == "minute":
+                    matches = candidate_datetime.strftime("%Y%m%d%H%M") == parsed_datetime.strftime("%Y%m%d%H%M")
+                elif precision == "day":
+                    matches = candidate_datetime.date() == parsed_datetime.date()
+                elif precision == "month":
+                    matches = (candidate_datetime.year, candidate_datetime.month) == (parsed_datetime.year, parsed_datetime.month)
+                else:
+                    matches = candidate_datetime.year == parsed_datetime.year
+                if matches:
+                    candidates.append(candidate_id)
+
+            if len(candidates) == 1:
+                return candidates[0]
+            if len(candidates) > 1:
+                raise KeyError(
+                    f"Pair token '{raw}' is ambiguous: multiple files match it at {precision} precision. "
+                    "Use a full dataset ID or timestamp in image_pairs.csv."
+                )
 
             raise KeyError(
                 f"No file ID matching token '{raw}' found in input folder. "
@@ -696,6 +726,11 @@ def collect_pairs(input_folder: str,
                 console.error(f"Skipping pair ({left_raw!r}, {right_raw!r}): {e}")
 
         datetime_pairs = pairs
+        if not datetime_pairs:
+            raise ValueError(
+                "Custom image pairing produced no valid image pairs. "
+                "Check image_pairs.csv and make sure its tokens match the input images."
+            )
     # Return with or without id_to_identifier based on whether identifier was provided
     if identifier is not None:
         return datetime_pairs, id_to_file, id_to_date, id_to_date_user_string, id_hastime_from_filename, id_to_identifier

@@ -1442,7 +1442,7 @@ def main(argv=None):
                         log_level=args.log_level, log_max_bytes=args.log_max_bytes,
                         log_backup_count=args.log_backup_count)
     except Exception as e:
-        sys.stderr.write(f"\nERROR: {e}\n")
+        get_console().error(str(e))
         sys.exit(1)
 
 

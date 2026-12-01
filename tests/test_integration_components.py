@@ -62,6 +62,29 @@ def test_collect_pairs_uses_csv_dates_for_files_without_date_tokens(tmp_path: Pa
     assert has_filename_time == {"survey_a": False, "survey_b": False}
 
 
+def test_collect_pairs_resolves_date_precision_in_custom_pairs(tmp_path: Path):
+    first = tmp_path / "20250823-140034-001.jpg"
+    second = tmp_path / "20250908-140033-001.jpg"
+    first.touch()
+    second.touch()
+    pairs_csv = tmp_path / "image_pairs.csv"
+    pairs_csv.write_text(
+        "date_earlier;date_later\n20250823;20250908\n",
+        encoding="utf-8",
+    )
+
+    pairs, files, *_ = collect_pairs(
+        str(tmp_path),
+        pairs_csv_path=str(pairs_csv),
+        pairing_mode="custom",
+        extensions=(".jpg",),
+    )
+
+    assert pairs == [("20250823T140034000000", "20250908T140033000000")]
+    assert files[pairs[0][0]] == str(first)
+    assert files[pairs[0][1]] == str(second)
+
+
 def test_config_loading_and_path_resolution_are_composable(tmp_path: Path):
     config_path = tmp_path / "config.toml"
     config_path.write_text('[input]\nfolder = "images"\nrequired = "yes"\n', encoding="utf-8")
