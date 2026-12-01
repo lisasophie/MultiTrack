@@ -921,6 +921,14 @@ Recomputes LoD from available points (cache/consistency helper).
 
 The pipeline supports optional image enhancement before alignment and tracking. Enhancement is applied to both images and affects both subsequent operations. Steps are executed in the order listed in `image_enhancement_steps`.
 
+`band_mode` controls how enhancement results are retained:
+
+- `replace` (default): enhancement steps are chained and replace the selected bands.
+- `append`: each step is applied independently to the original selected bands; the original bands and every result are retained.
+- `append_no_originals`: like `append`, but the unmodified original bands are omitted from the final image.
+
+In the append modes, repeated enhancement methods are valid but produce separate band groups. MultiTrack prints a warning because each occurrence is applied independently to the original bands rather than to the preceding result. Alignment and tracking use all final bands automatically.
+
 ### Configuration Section
 
 `[image_enhancement]` section in the TOML config:

@@ -785,6 +785,22 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
         cfg,
         enabled=do_image_enhancement,
     )
+    band_mode = _get(cfg, "image_enhancement", "band_mode", "replace")
+    if band_mode not in {"replace", "append", "append_no_originals"}:
+        raise ValueError(
+            "image_enhancement.band_mode must be 'replace', 'append', or 'append_no_originals'."
+        )
+    if band_mode != "replace":
+        method_counts = {}
+        for step in image_enhancement:
+            method = step.get("type")
+            method_counts[method] = method_counts.get(method, 0) + 1
+        for method, count in method_counts.items():
+            if count > 1:
+                console.warning(
+                    f"Enhancement method '{method}' occurs {count} times in band mode '{band_mode}'. "
+                    "Each occurrence is applied independently to the original bands; results are appended separately."
+                )
     enhancement_code = abbr_enhancement(image_enhancement)
     enhancement_code = enhancement_code + "_" + mask_code
     
@@ -1023,6 +1039,7 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
             enhancement_config = {
                 "enabled": do_image_enhancement,
                 "steps": image_enhancement,
+                "band_mode": band_mode,
                 "mask": {"path": image_mask_path, "mode": image_mask_mode,
                          "types": image_mask_types, "nodata_values": image_mask_nodata_values,
                          "content_hash": file_hash(image_mask_path) if "custom" in image_mask_types else None},
@@ -1117,6 +1134,7 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
             param_dict["camera_to_3d_coordinates_transform"]= camera_to_3d_coordinates_transform
             # Image enhancement parameters
             param_dict["image_enhancement"]                = image_enhancement
+            param_dict["image_enhancement_band_mode"]     = band_mode
             param_dict["image_mask_path"]                 = image_mask_path
             param_dict["image_mask_mode"]                 = image_mask_mode
             param_dict["image_mask_types"]                = image_mask_types

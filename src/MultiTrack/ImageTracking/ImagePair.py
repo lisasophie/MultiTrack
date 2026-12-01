@@ -38,7 +38,12 @@ from ..DataProcessing.DataPostprocessing import (
 )
 
 # DataPreProcessing
-from ..DataProcessing.ImageEnhancement import apply_image_enhancement_state, apply_histogram_matching, mask_for_grid
+from ..DataProcessing.ImageEnhancement import (
+    ImageProcessingState,
+    apply_image_enhancement_state,
+    apply_histogram_matching,
+    mask_for_grid,
+)
 from ..DataProcessing.ImagePreprocessing import (
     undistort_camera_image,
     convert_to_float32,
@@ -181,6 +186,7 @@ class ImagePair:
         self.image_mask_mode = parameter_dict.get("image_mask_mode", "include")
         self.image_mask_types = parameter_dict.get("image_mask_types", [])
         self.image_mask_nodata_values = parameter_dict.get("image_mask_nodata_values", [])
+        self.image_enhancement_band_mode = parameter_dict.get("image_enhancement_band_mode", "replace")
         # Image bands (delegates to tracking_parameters.image_bands)
         self.image_bands = parameter_dict.get("image_bands")
         # Adaptive tracking window
@@ -1299,21 +1305,49 @@ class ImagePair:
                 self._enhancement_valid_mask(self.image1_matrix, self.image1_transform),
                 self._enhancement_valid_mask(self.image2_matrix, self.image2_transform),
             )
-        state1 = apply_image_enhancement_state(self.image1_matrix, [], valid_mask=enhancement_masks[0])
-        state2 = apply_image_enhancement_state(self.image2_matrix, [], valid_mask=enhancement_masks[1])
-        for step in self.image_enhancement:
+        original_state1 = apply_image_enhancement_state(self.image1_matrix, [], valid_mask=enhancement_masks[0])
+        original_state2 = apply_image_enhancement_state(self.image2_matrix, [], valid_mask=enhancement_masks[1])
+        state1 = original_state1
+        state2 = original_state2
+        appended1 = []
+        appended2 = []
+        steps = self.image_enhancement
+        for step in steps:
+            source1 = original_state1 if self.image_enhancement_band_mode != "replace" else state1
+            source2 = original_state2 if self.image_enhancement_band_mode != "replace" else state2
+            result1 = ImageProcessingState(source1.image.copy(), source1.valid_mask.copy())
+            result2 = ImageProcessingState(source2.image.copy(), source2.valid_mask.copy())
             if step.get("type") == "histogram_matching":
                 if step["parameters"]["reference"] == "first":
-                    state2.image = apply_histogram_matching(
-                        state2.image, state1.image, state2.valid_mask, state1.valid_mask
+                    result2.image = apply_histogram_matching(
+                        source2.image, source1.image, source2.valid_mask, source1.valid_mask
                     )
                 else:
-                    state1.image = apply_histogram_matching(
-                        state1.image, state2.image, state1.valid_mask, state2.valid_mask
+                    result1.image = apply_histogram_matching(
+                        source1.image, source2.image, source1.valid_mask, source2.valid_mask
                     )
             elif step.get("type") != "mask":
-                state1 = apply_image_enhancement_state(state1.image, [step], valid_mask=state1.valid_mask)
-                state2 = apply_image_enhancement_state(state2.image, [step], valid_mask=state2.valid_mask)
+                result1 = apply_image_enhancement_state(source1.image, [step], valid_mask=source1.valid_mask)
+                result2 = apply_image_enhancement_state(source2.image, [step], valid_mask=source2.valid_mask)
+            if self.image_enhancement_band_mode == "replace":
+                state1, state2 = result1, result2
+            elif step.get("type") != "mask":
+                appended1.append(result1)
+                appended2.append(result2)
+        if self.image_enhancement_band_mode != "replace":
+            if not appended1:
+                appended1 = [original_state1]
+                appended2 = [original_state2]
+            states1 = appended1 if self.image_enhancement_band_mode == "append_no_originals" else [original_state1] + appended1
+            states2 = appended2 if self.image_enhancement_band_mode == "append_no_originals" else [original_state2] + appended2
+            state1 = apply_image_enhancement_state(
+                np.concatenate([s.image for s in states1], axis=0) if self.image1_matrix.ndim == 3 else np.stack([s.image for s in states1]),
+                [], valid_mask=original_state1.valid_mask
+            )
+            state2 = apply_image_enhancement_state(
+                np.concatenate([s.image for s in states2], axis=0) if self.image2_matrix.ndim == 3 else np.stack([s.image for s in states2]),
+                [], valid_mask=original_state2.valid_mask
+            )
         self.image1_matrix = state1.image
         self.image2_matrix = state2.image
         self.image1_valid_mask = state1.valid_mask

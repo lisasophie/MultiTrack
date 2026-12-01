@@ -108,6 +108,7 @@ mode = "custom"
 # Settings for image preprocessing and enhancement.
 
 [image]
+# Image bands used for enhancement, alignment, and tracking (zero-based indices).
 image_bands = [0,1,2]
 
 [processing_mode]
@@ -151,6 +152,10 @@ do_lod_calculation = true# Calculate a level of detection from displacements of 
 do_filtering = true      # Remove outliers from tracking results
 
 [image_enhancement]
+# Band handling: replace, append, or append_no_originals.
+# In append modes, every enhancement step is applied independently to the
+# original selected bands and its result is added as a new band group.
+band_mode = "replace"
 # Available enhancement steps: "mask", "clahe", "percentile_stretch", "adaptive_gamma",
 # "histogram_matching", "local_contrast_normalization", "multi_scale_retinex",
 # "difference_of_gaussians", "unsharp_masking", "naof", "gradient_magnitude".
@@ -243,10 +248,6 @@ maximal_alignment_movement = "none"
 # Parameters for detecting movement between aligned image pairs.
 
 [tracking]
-# Image band(s) to use for tracking (0 = first band, typically grayscale)
-# For RGB images: 0=red, 1=green, 2=blue
-image_bands = 0
-
 # Distance between tracked points in pixels (grid spacing)
 # Smaller values = more points but slower processing
 distance_of_tracked_points_px = 100
