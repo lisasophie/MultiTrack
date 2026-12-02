@@ -685,7 +685,7 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
     max_cmap_value = _as_optional_value(_get(cfg, "output_units", "max_cmap_value", None))
 
     # adaptive tracking window options
-    use_adaptive_tracking_window = bool(_get(cfg, "adaptive_tracking_window", "use_adaptive_tracking_window", False))
+    use_adaptive_tracking_window = bool(_get(cfg, "tracking", "use_adaptive_tracking_window", False))
 
     # ==============================
     # PARAMETERS (alignment, tracking, filter)
@@ -693,7 +693,7 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
     # Get image_bands from tracking configuration (used by both alignment and tracking).
     # Older configs may still define this in [image], so keep that as a fallback.
     image_bands = _as_optional_value(_get(cfg, "image", "image_bands", None))
-    unit_name_distance = _as_optional_value(_get(cfg, "image", "unit_name_distance", None))
+    unit_name_distance = _as_optional_value(_get(cfg, "output_units", "unit_name_distance", None))
     image_mask_filename = _as_optional_value(_get(cfg, "paths", "image_mask_path", "none"))
     image_mask_path = _resolve_input_path(image_mask_filename, input_folder, config_dir)
     mask_config = _get(cfg, "image_enhancement", "mask", [["nodata"], [0], "none"])
