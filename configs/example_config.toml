@@ -157,6 +157,7 @@ do_filtering = true      # Remove outliers from tracking results
 # Band handling: replace, append, or append_no_originals.
 # In append modes, every enhancement step is applied independently to the
 # original selected bands and its result is added as a new band group.
+# With "append", the cache preview files aligned_image and master_image also contain all bands.
 band_mode = "replace"
 # Available enhancement steps: "mask", "clahe", "percentile_stretch", "adaptive_gamma",
 # "histogram_matching", "local_contrast_normalization", "multi_scale_retinex",
