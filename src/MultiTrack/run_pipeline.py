@@ -543,7 +543,9 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
     pairs_csv_path = _resolve_input_path(_as_optional_value(_get(cfg, "paths", "pairs_csv_path")), input_folder, config_dir)
 
     geometry_section = "geometry"
-    poly_outside_filename = _get(cfg, geometry_section, "stable_area_filename", "none")
+    point_types = {"Point", "MultiPoint"}
+    polygon_types = {"Polygon", "MultiPolygon"}
+    poly_outside_filename = _get(cfg, geometry_section, "reference_geometry_filename", "none")
     tracking_geometry_filename = _require(cfg, geometry_section, "tracking_geometry_filename")
     tracking_geometry_id_column = _get(cfg, geometry_section, "tracking_geometry_id_column", "tracking_id")
     image_cropping_buffer = _as_optional_value(_get(cfg, geometry_section, "image_cropping_buffer", None))
@@ -849,15 +851,25 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
             poly_outside = _read_polygon_vector(poly_outside_path)
             if use_no_georeferencing:
                 poly_outside = poly_outside.set_crs(None, allow_override=True)
-            # Allow multiple features: combine to one reference polygon
-            if len(poly_outside) > 0:
+            reference_types = set(poly_outside.geometry.geom_type.dropna())
+            if reference_types and not (reference_types <= point_types or reference_types <= polygon_types):
+                raise ValueError(
+                    "Reference geometry file must contain either only point geometries or only polygon geometries."
+                )
+            if reference_types <= point_types:
+                poly_outside = gpd.GeoDataFrame(
+                    geometry=poly_outside.geometry.explode(index_parts=False).reset_index(drop=True),
+                    crs=poly_outside.crs,
+                )
+            # Allow multiple polygon features: combine to one reference polygon
+            elif len(poly_outside) > 0:
                 poly_outside = gpd.GeoDataFrame(
                     geometry=[poly_outside.union_all()],
                     crs=poly_outside.crs,
                 )
         except Exception as e:
-            console.warning(f"Could not load stable area file '{poly_outside_filename_resolved}': {e}")
-            console.warning("Using fallback mode (image_bounds minus moving_area as stable area).")
+            console.warning(f"Could not load reference geometry file '{poly_outside_filename_resolved}': {e}")
+            console.warning("Using fallback mode (image bounds minus tracking geometry as reference geometry).")
             poly_outside = None
     
     # Resolve polygon path: check input_folder first, then support absolute paths
@@ -877,8 +889,6 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
         tracking_geometry = tracking_geometry.set_crs(None, allow_override=True)
 
     geometry_types = set(tracking_geometry.geometry.geom_type.dropna())
-    point_types = {"Point", "MultiPoint"}
-    polygon_types = {"Polygon", "MultiPolygon"}
     if geometry_types and not (geometry_types <= point_types or geometry_types <= polygon_types):
         raise ValueError(
             "Tracking geometry file must contain either only point geometries or only polygon geometries."
@@ -933,14 +943,14 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
         tracking_geometry_crs = tracking_geometry.crs
         if (poly_outside_crs is None) != (tracking_geometry_crs is None):
             raise ValueError(
-                "Polygon CRS mismatch: stable area has "
+                "Geometry CRS mismatch: reference geometry has "
                 + _crs_label(poly_outside_crs)
                 + ", moving area has "
                 + _crs_label(tracking_geometry_crs)
             )
         if poly_outside_crs is not None and _normalize_crs(poly_outside_crs) != _normalize_crs(tracking_geometry_crs):
             raise ValueError(
-                "Polygon CRS mismatch: stable area has "
+                "Geometry CRS mismatch: reference geometry has "
                 + _crs_label(poly_outside_crs)
                 + ", moving area has "
                 + _crs_label(tracking_geometry_crs)
@@ -1359,7 +1369,7 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
                         if poly_outside is not None:
                             lod_polygon = poly_outside
                         else:
-                            # Use image bounds as the fallback stable area for point-based tracking input.
+                            # Use image bounds as the fallback reference area for point-based tracking input.
                             lod_polygon = gpd.GeoDataFrame(
                                 geometry=(image_pair.image_bounds if tracking_geometry_is_points else
                                           image_pair.image_bounds.difference(tracking_geometry)),

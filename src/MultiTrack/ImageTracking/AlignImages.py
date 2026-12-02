@@ -146,26 +146,30 @@ def align_images_lsm_scarce(image1_matrix, image2_matrix, image_transform, refer
 
     if len(reference_area) == 0:
         raise ValueError(
-            "No polygon provided in the reference area GeoDataFrame. "
-            "Please provide a GeoDataFrame with exactly one element, or set stable_area_filename to 'none' "
-            "to use image_bounds minus moving_area as the stable area."
+            "No reference geometry provided in the GeoDataFrame. "
+            "Please provide a valid reference geometry, or set reference_geometry_filename to 'none' "
+            "to use image bounds minus the tracking geometry as the reference geometry."
         )
 
     number_of_control_points = alignment_parameters.number_of_control_points
     maximal_alignment_movement = alignment_parameters.maximal_alignment_movement
 
-    # Estimate grid spacing from polygon area:
+    geometry_types = set(reference_area.geometry.geom_type.dropna())
+    if geometry_types <= {"Point", "MultiPoint"}:
+        reference_area_point_grid = reference_area.geometry.explode(index_parts=False).reset_index(drop=True)
+    else:
+        # Estimate grid spacing from polygon area:
     # Spacing ≈ sqrt(area / desired_number_of_points)
-    poly_area = float(reference_area.geometry.iloc[0].area)
-    if number_of_control_points <= 0 or not np.isfinite(poly_area) or poly_area <= 0:
-        raise ValueError("Invalid reference area or number_of_control_points for alignment grid.")
+        poly_area = float(reference_area.geometry.iloc[0].area)
+        if number_of_control_points <= 0 or not np.isfinite(poly_area) or poly_area <= 0:
+            raise ValueError("Invalid reference geometry or number_of_control_points for alignment grid.")
 
-    approx_spacing = np.sqrt(poly_area / float(number_of_control_points))
-    reference_area_point_grid = grid_points_on_polygon_by_distance(
-        polygon=reference_area,
-        distance_of_points=approx_spacing,
-        distance_px=None
-    )
+        approx_spacing = np.sqrt(poly_area / float(number_of_control_points))
+        reference_area_point_grid = grid_points_on_polygon_by_distance(
+            polygon=reference_area,
+            distance_of_points=approx_spacing,
+            distance_px=None
+        )
 
     tracked_control_pixels = track_movement_lsm(image1_matrix, image2_matrix, image_transform,
                                                 points_to_be_tracked=reference_area_point_grid,
@@ -292,7 +296,7 @@ def align_images_lsm_scarce(image1_matrix, image2_matrix, image_transform, refer
             "Alignment produced an image with all NaN values. "
             "This may indicate that the transformation matrix is invalid or the control points are insufficient. "
             "Try adjusting alignment parameters: reduce control_cell_size, lower cross_correlation_threshold_alignment, "
-            "or provide a proper stable_area polygon."
+            "or provide a proper reference_area polygon."
         )
     
     if np.all(moved_image2_matrix == 0):
@@ -300,7 +304,7 @@ def align_images_lsm_scarce(image1_matrix, image2_matrix, image_transform, refer
             "Alignment produced an image with all zero values. "
             "This may indicate that the transformation matrix is invalid or the control points are insufficient. "
             "Try adjusting alignment parameters: reduce control_cell_size, lower cross_correlation_threshold_alignment, "
-            "or provide a proper stable_area polygon."
+            "or provide a proper reference_area polygon."
         )
     
     # Check if the aligned image has reasonable variance (not constant values)
@@ -309,7 +313,7 @@ def align_images_lsm_scarce(image1_matrix, image2_matrix, image_transform, refer
             "Alignment produced an image with nearly constant values (very low variance). "
             "This may indicate that the transformation matrix is invalid or the control points are insufficient. "
             "Try adjusting alignment parameters: reduce control_cell_size, lower cross_correlation_threshold_alignment, "
-            "or provide a proper stable_area polygon."
+            "or provide a proper reference_area polygon."
         )
 
     # Squeeze image1_matrix to match moved_image2_matrix dimensions for consistency

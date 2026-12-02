@@ -195,12 +195,12 @@ Shapefile names in configuration files can include a wildcard (`*`) that gets re
 
 ```toml
 [polygons]
-stable_area_filename = "stable_area_*.shp"
+reference_geometry_filename = "reference_geometry_*.shp"
 moving_area_filename = "moving_area_*.shp"
 ```
 
 When processing identifier `9109`, these become:
-- `stable_area_9109.shp`
+- `reference_geometry_9109.shp`
 - `moving_area_9109.shp`
 
 **Stable / Moving Areas:**
@@ -253,7 +253,7 @@ safety measure, the tracking routine will be called several times with identical
 MultiTrack provides the possibility to track oblique non-georeferenced images. The images can be provided in different
 file formats (e.g. .jpg, .png, .tiff) and will be read using a trivial coordinate reference system based on the image's
 pixels. Thus, they will be treated similarly as a non-georeferenced image in GIS systems. It is therefore
-possible to define the moving and stable areas as shapefiles for example in QGIS, and remove their (incorrect) CRS
+possible to define the tracking and reference areas as shapefiles for example in QGIS, and remove their (incorrect) CRS
 information after creation, by deleting the associated .prj file. Set `[processing_mode] mode = "pixel"` in the configuration
 file to run the whole tracking pipeline in the pixel coordinate system. This mode does not require georeference
 information and reports movement in pixels. For 3D displacement calculation, use `mode = "3d"` instead.
@@ -471,9 +471,9 @@ counts are also written to tracking cache metadata, parameter output, and
 statistical results.
 
 ### Stable Area Fallback Mode
-The `[polygons]` section supports an optional fallback mode for defining the stable area. If `stable_area_filename` is set to `"none"` or the specified file doesn't exist, the system will automatically use `image_bounds minus moving_area` as the stable area. This assumes all areas outside the moving area are stable. The resulting stable area is treated like the merged reference area described above.
+The `[geometry]` section supports an optional fallback mode for defining the reference geometry. If `reference_geometry_filename` is set to `"none"` or the specified file doesn't exist, the system will automatically use image bounds minus the tracking geometry as the reference geometry. Reference geometry files may contain points or polygons in the same supported vector formats as tracking geometry.
 
-**Note**: This fallback mode may result in slightly lower alignment quality compared to using a properly defined stable area polygon. To compensate, consider increasing the `number_of_control_points` parameter in the `[alignment]` section.
+**Note**: This fallback mode may result in slightly lower alignment quality compared to using a properly defined reference area polygon. To compensate, consider increasing the `number_of_control_points` parameter in the `[alignment]` section.
 
 ### Optional cropping of image
 The pipeline supports cropping the image to an extent that is sufficient for the specified stable and moving areas. Therefore, the `image_cropping_buffer` flag must be set under `polygons`. In that case the image will be cropped to the bounding box of the combined stable and moving areas + the specified buffer length, given in CRS units for georeferenced images and pixels for non-georeferenced images.

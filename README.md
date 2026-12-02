@@ -138,11 +138,11 @@ Configuration files support wildcard patterns for vector file names. Supported f
 **Example configuration:**
 ```toml
 [geometry]
-stable_area_filename = "stable_area_*.shp"
+reference_geometry_filename = "reference_geometry_*.shp"
 tracking_geometry_filename = "tracking_geometry_*.shp"
 ```
 
-For identifier `9109`, this will load `stable_area_9109.shp` and `tracking_geometry_9109.shp`.
+For identifier `9109`, this will load `reference_geometry_9109.shp` and `tracking_geometry_9109.shp`.
 
 **Note:** Wildcard patterns are only valid when processing in batch mode with an identifier specified.
 

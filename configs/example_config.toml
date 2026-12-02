@@ -49,22 +49,24 @@ pairs_csv_path = "image_pairs.csv"
 image_mask_path = "none"
 
 [geometry]
-# Vector file defining the stable area (no expected movement).
-# Supported formats: Shapefile (.shp), GeoJSON (.geojson/.json), GeoPackage (.gpkg).
+# Vector file defining the reference geometry (no expected movement).
+# Point geometries are tracked directly. Polygon geometries are used to generate
+# reference points. Supported formats: Shapefile (.shp), GeoJSON (.geojson/.json),
+# FlatGeobuf (.fgb), or GeoPackage (.gpkg).
 # Searched recursively in input_folder and subdirectories. If not found there,
 # an absolute path can be used. Cannot be in multiple locations.
-# Used for image alignment - stable areas provide reliable control points
-# Can be set to "none" to use image_bounds minus moving_area as stable area
-# (this assumes all areas outside the moving area are stable; alignment quality may be
+# Used for image alignment - reference geometry provides reliable control points.
+# Can be set to "none" to use image bounds minus the tracking geometry as reference geometry
+# (this assumes all areas outside the tracking geometry are stable; alignment quality may be
 #  slightly lower but can be improved by increasing number_of_control_points)
 #
 # NOTE: Wildcard pattern (*) is supported for batch processing mode.
 # The * will be replaced with the identifier when processing in batch mode.
-# Example: "stable_area_*.shp" will load "stable_area_9109.shp" for identifier "9109"
+# Example: "reference_geometry_*.shp" will load "reference_geometry_9109.shp" for identifier "9109"
 # Wildcard patterns are only valid when an identifier is provided (batch mode).
-# Stable area vector files can contain one or multiple singlepart polygons; they are
-# combined into one reference area for alignment.
-stable_area_filename = "stable_area.shp"
+# Reference geometry files can contain points or one or multiple singlepart polygons.
+# Polygon features are combined into one reference geometry for alignment.
+reference_geometry_filename = "reference_geometry.shp"
 
 # Vector file defining the tracking input.
 # Point geometries are tracked directly. Polygon geometries are used to generate
@@ -76,7 +78,7 @@ stable_area_filename = "stable_area.shp"
 #
 # NOTE: Wildcard pattern (*) is supported for batch processing mode.
 # The * will be replaced with the identifier when processing in batch mode.
-# Example: "moving_area_*.shp" will load "moving_area_9109.shp" for identifier "9109"
+# Example: "tracking_geometry_*.shp" will load "tracking_geometry_9109.shp" for identifier "9109"
 # Wildcard patterns are only valid when an identifier is provided (batch mode).
 # Moving area vector files can contain one or multiple singlepart polygons. Provide an
 # ID column to split stats by polygon; missing IDs will be auto-filled with row indices.
@@ -148,7 +150,7 @@ downsample_factor = 1
 # be used to obtain the final results
 do_alignment = true      # Co-register image pairs
 do_tracking = true       # Detect movement between images
-do_lod_calculation = true# Calculate a level of detection from displacements of randomly distributed points in the stable area
+do_lod_calculation = true# Calculate a level of detection from displacements of randomly distributed points in the reference area
 do_filtering = true      # Remove outliers from tracking results
 
 [image_enhancement]
@@ -310,7 +312,7 @@ use_adaptive_tracking_window = false
 
 [filter]
 # Level of Detection (LoD) - minimum detectable movement threshold
-# Quantile of movement magnitudes used to define the LoD: Percentage of points in the stable area that need to display a
+# Quantile of movement magnitudes used to define the LoD: Percentage of points in the reference area that need to display a
 # lower displacement in order for a tracked movement to be considered significant
 # Must be between 0.0 and 1.0
 # Higer value = More conservative filtering of tracked points

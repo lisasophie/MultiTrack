@@ -524,7 +524,7 @@ class ImagePair:
 
 
         # Set image_bounds for fallback alignment mode (when reference_area is None)
-        # This is used by align_images() when stable_area_filename is "none"
+        # This is used by align_images() when reference_geometry_filename is "none"
         # Similar logic to load_images_from_matrix_and_transform()
         # Keep a spatial validity mask even when image enhancement is disabled.
         self.image1_valid_mask = np.isfinite(self.image1_matrix)
@@ -697,7 +697,7 @@ class ImagePair:
             reference_area = reference_area.rename(columns={0: 'geometry'})
             reference_area.set_geometry('geometry', inplace=True)
             console.warning(
-                "Using image bounds as stable area because no stable area was provided. "
+                "Using image bounds as reference area because no reference area was provided. "
                 "This may result in slightly lower alignment quality. "
                 "Consider increasing number_of_control_points to compensate."
             )
@@ -706,7 +706,8 @@ class ImagePair:
             raise ValueError("Got reference area with crs " + str(reference_area.crs) + " and images with crs "
                              + str(self.crs) + ". Reference area and images are supposed to have the same crs.")
 
-        if self.undistort_image:
+        reference_geometry_types = set(reference_area.geometry.geom_type.dropna())
+        if self.undistort_image and not reference_geometry_types <= {"Point", "MultiPoint"}:
             reference_area = undistort_polygon(reference_area, self.image1_matrix_original.shape[-2:],
                                                self.camera_intrinsics_matrix,
                                                self.camera_distortion_coefficients)

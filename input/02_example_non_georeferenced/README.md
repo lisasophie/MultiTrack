@@ -12,13 +12,13 @@ moving_area.shp
 moving_area.shx
 moving_area.dbf
 moving_area.prj
-stable_area.shp
-stable_area.shx
-stable_area.dbf
-stable_area.prj
+reference_geometry.shp
+reference_geometry.shx
+reference_geometry.dbf
+reference_geometry.prj
 ```
 
-The four files with the same base name form one shapefile. The moving-area shapefile defines the area in which movement is expected. The stable-area shapefile defines the reference area used for image alignment.
+The four files with the same base name form one shapefile. The moving-area shapefile defines the area in which movement is expected. The reference-area shapefile defines the reference area used for image alignment.
 
 `image_pairs.csv` defines which images are compared. Since the images are not georeferenced, the configuration must explicitly enable the non-georeferenced workflow and provide the required camera parameters.
 

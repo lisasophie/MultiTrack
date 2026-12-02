@@ -29,10 +29,10 @@ moving_area.shp
 moving_area.shx
 moving_area.dbf
 moving_area.prj
-stable_area.shp
-stable_area.shx
-stable_area.dbf
-stable_area.prj
+reference_geometry.shp
+reference_geometry.shx
+reference_geometry.dbf
+reference_geometry.prj
 ```
 
 This example is intended to explain the basic MultiTrack workflow without an image-date table or a custom image-pair table.
@@ -58,10 +58,10 @@ moving_area.shp
 moving_area.shx
 moving_area.dbf
 moving_area.prj
-stable_area.shp
-stable_area.shx
-stable_area.dbf
-stable_area.prj
+reference_geometry.shp
+reference_geometry.shx
+reference_geometry.dbf
+reference_geometry.prj
 ```
 
 This example is intended to explain processing of a time series and the use of `image_dates.csv`. The exact CSV format must match the format documented in the main user documentation.
@@ -76,7 +76,7 @@ input/02_example_non_georeferenced/
 output/02_example_non_georeferenced/
 ```
 
-Expected input files include JPEG images, `image_pairs.csv`, and the moving-area and stable-area shapefile components. The configuration will use the non-georeferenced workflow and will require camera parameters.
+Expected input files include JPEG images, `image_pairs.csv`, and the moving-area and reference-area shapefile components. The configuration will use the non-georeferenced workflow and will require camera parameters.
 
 Depth images and 3D displacement conversion are intentionally not included yet.
 

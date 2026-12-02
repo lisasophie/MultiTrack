@@ -13,13 +13,13 @@ moving_area.shp
 moving_area.shx
 moving_area.dbf
 moving_area.prj
-stable_area.shp
-stable_area.shx
-stable_area.dbf
-stable_area.prj
+reference_geometry.shp
+reference_geometry.shx
+reference_geometry.dbf
+reference_geometry.prj
 ```
 
-The four files with the same base name form one shapefile. The moving-area shapefile defines the area in which movement is expected. The stable-area shapefile defines the reference area used for image alignment.
+The four files with the same base name form one shapefile. The moving-area shapefile defines the area in which movement is expected. The reference-area shapefile defines the reference area used for image alignment.
 
 `image_dates.csv` provides the dates associated with the images. The image identifiers in this file must match the image filenames or the date tokens extracted from them.
 
