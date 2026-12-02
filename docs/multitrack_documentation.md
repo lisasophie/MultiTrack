@@ -439,11 +439,11 @@ Configs are TOML files and share the same structure. Use `configs/example_config
 - `[flags]`: alignment/tracking/filtering toggles.
 - `[image_enhancement]`: optional image enhancement (CLAHE or percentile stretch) configuration.
 - `[cache]`: caching and recompute flags.
-- `[output]`: optional outputs such as true-color alignment and interactive plot display.
+- `[output]`: interactive plot display settings.
 - `[output_units]`: **required** - specifies whether movement values are normalized per year or reported as total displacement.
 - `[adaptive_tracking_window]`: when enabled, search extent scales by time span between images. The `search_extent_px` parameter then represents the expected movement per year, and the actual search window is calculated as `search_extent_px * years_between_observations`.
 - `[alignment]`, `[tracking]`, `[filter]`: algorithm parameters.
-- `[save]`: list of output files to write.
+- `[save]`: output files to write, including the optional true-color aligned image.
 
 ### Tracking point-ratio validation
 The `[tracking]` parameter `minimum_valid_tracking_point_ratio` defines the

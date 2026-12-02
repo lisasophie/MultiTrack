@@ -673,8 +673,6 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
         category=UserWarning,
     )
 
-    write_truecolor_aligned = bool(_get(cfg, "output", "write_truecolor_aligned", False))
-
     # output units mode (required)
     output_units_mode = _require(cfg, "output_units", "mode")
     if output_units_mode not in ("per_year", "per_second", "per_hour", "per_day", "total"):
@@ -813,6 +811,7 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
     # ==============================
     # SAVE OPTIONS (final outputs)
     # ==============================
+    write_truecolor_aligned = bool(_get(cfg, "save", "write_truecolor_aligned", False))
     save_files = list(_require(cfg, "save", "files"))
     if not save_files:
         raise ValueError("save_files list cannot be empty. At least one output file type must be specified.")

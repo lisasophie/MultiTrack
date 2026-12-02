@@ -381,10 +381,6 @@ maximal_fraction_depth_change_of_3d_displacement = 0.8
 # Control what outputs are generated and how they are formatted.
 
 [output]
-# If true: additionally write a true-color aligned image
-# Useful for visual inspection of alignment quality
-write_truecolor_aligned = false
-
 # If true: display interactive plots during processing (requires graphical display)
 # Plots are always saved as JPG regardless of this setting
 # Set to false for headless environments (e.g., servers, WSL without X11)
@@ -415,6 +411,10 @@ use_tracking_cache = true    # Cache tracking results, only used if do_tracking 
 use_lod_cache = false         # Cache Level of Detection calculations, only used if do_lod_calculation = true
 
 [save]
+# If true: additionally write a true-color aligned image
+# Useful for visual inspection of alignment quality
+write_truecolor_aligned = false
+
 # List of output files to generate. Available options:
 #
 # Tracking results:
