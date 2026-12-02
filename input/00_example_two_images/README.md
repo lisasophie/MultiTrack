@@ -7,10 +7,10 @@ This folder contains the input data for the simplest MultiTrack workflow: compar
 ```text
 image_01.tif
 image_02.tif
-moving_area.shp
-moving_area.shx
-moving_area.dbf
-moving_area.prj
+tracking_geometry.shp
+tracking_geometry.shx
+tracking_geometry.dbf
+tracking_geometry.prj
 reference_geometry.shp
 reference_geometry.shx
 reference_geometry.dbf
@@ -19,7 +19,7 @@ reference_geometry.prj
 
 The four files with the same base name form one shapefile. Do not provide only the `.shp` file; the accompanying files are required by the geospatial data format.
 
-The moving-area shapefile defines the area in which movement is expected. The reference-area shapefile defines the reference area used for image alignment.
+The tracking-geometry shapefile defines the area or points to track. The reference-geometry shapefile defines the reference geometry used for image alignment.
 
 The matching configuration file is:
 

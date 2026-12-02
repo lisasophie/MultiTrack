@@ -146,8 +146,8 @@ For identifier `9109`, this will load `reference_geometry_9109.shp` and `trackin
 
 **Note:** Wildcard patterns are only valid when processing in batch mode with an identifier specified.
 
-**Stable / Moving Areas:**
-- Stable-area vector files can include one or multiple singlepart polygons; they are merged into one reference area for alignment.
+**Reference / Tracking Geometry:**
+- Reference geometry files can include one or multiple singlepart polygons; they are combined into one reference geometry for alignment.
 - Tracking geometry files can include points or one or multiple polygons. Provide an ID column to report stats per polygon; missing IDs are filled with the row index.
 - Use `geometry.tracking_geometry_id_column` to choose the ID column name (default: `tracking_id`).
 

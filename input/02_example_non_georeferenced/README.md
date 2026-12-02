@@ -8,19 +8,19 @@ This folder contains the input data for a non-georeferenced MultiTrack workflow.
 image_01.jpg
 image_02.jpg
 image_pairs.csv
-moving_area.shp
-moving_area.shx
-moving_area.dbf
-moving_area.prj
+tracking_geometry.shp
+tracking_geometry.shx
+tracking_geometry.dbf
+tracking_geometry.prj
 reference_geometry.shp
 reference_geometry.shx
 reference_geometry.dbf
 reference_geometry.prj
 ```
 
-The four files with the same base name form one shapefile. The moving-area shapefile defines the area in which movement is expected. The reference-area shapefile defines the reference area used for image alignment.
+The four files with the same base name form one shapefile. The tracking-geometry shapefile defines the area or points to track. The reference-geometry shapefile defines the reference geometry used for image alignment.
 
-`image_pairs.csv` defines which images are compared. Since the images are not georeferenced, the configuration must explicitly enable the non-georeferenced workflow and provide the required camera parameters.
+`image_pairs.csv` defines which images are compared. Since the images are not georeferenced, the configuration must set `processing_mode.mode` to `pixel` (or `3d` when depth images are available). Camera parameters are required for `3d` and may be used for lens undistortion.
 
 The matching configuration file is:
 

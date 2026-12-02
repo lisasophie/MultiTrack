@@ -25,10 +25,10 @@ Expected input files:
 ```text
 image_01.tif
 image_02.tif
-moving_area.shp
-moving_area.shx
-moving_area.dbf
-moving_area.prj
+tracking_geometry.shp
+tracking_geometry.shx
+tracking_geometry.dbf
+tracking_geometry.prj
 reference_geometry.shp
 reference_geometry.shx
 reference_geometry.dbf
@@ -54,10 +54,10 @@ image_01.tif
 image_02.tif
 image_03.tif
 image_dates.csv
-moving_area.shp
-moving_area.shx
-moving_area.dbf
-moving_area.prj
+tracking_geometry.shp
+tracking_geometry.shx
+tracking_geometry.dbf
+tracking_geometry.prj
 reference_geometry.shp
 reference_geometry.shx
 reference_geometry.dbf
@@ -76,7 +76,7 @@ input/02_example_non_georeferenced/
 output/02_example_non_georeferenced/
 ```
 
-Expected input files include JPEG images, `image_pairs.csv`, and the moving-area and reference-area shapefile components. The configuration will use the non-georeferenced workflow and will require camera parameters.
+Expected input files include JPEG images, `image_pairs.csv`, and the tracking-geometry and reference-geometry shapefile components. The configuration uses `processing_mode.mode = "pixel"` and can require camera parameters when lens undistortion is enabled.
 
 Depth images and 3D displacement conversion are intentionally not included yet.
 

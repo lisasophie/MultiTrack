@@ -194,19 +194,20 @@ Examples:
 Shapefile names in configuration files can include a wildcard (`*`) that gets replaced with the identifier during processing:
 
 ```toml
-[polygons]
+[geometry]
 reference_geometry_filename = "reference_geometry_*.shp"
-moving_area_filename = "moving_area_*.shp"
+tracking_geometry_filename = "tracking_geometry_*.shp"
+tracking_geometry_id_column = "tracking_id"
 ```
 
 When processing identifier `9109`, these become:
 - `reference_geometry_9109.shp`
-- `moving_area_9109.shp`
+- `tracking_geometry_9109.shp`
 
-**Stable / Moving Areas:**
-- Stable-area shapefiles can include one or multiple singlepart polygons; they are merged into one reference area for alignment.
-- Moving-area shapefiles can include one or multiple polygons. Provide an ID column to report stats per polygon; missing IDs are filled with the row index.
-- Use `polygons.moving_id_column` to choose the ID column name (default: `moving_id`).
+**Reference / Tracking Geometry:**
+- Reference geometry files can contain points or one or multiple singlepart polygons; polygon features are combined for alignment.
+- Tracking geometry files can contain points or one or multiple polygons. Provide an ID column to report statistics per polygon; missing IDs are filled with row indices.
+- Use `geometry.tracking_geometry_id_column` to choose the ID column name (default: `tracking_id`).
 
 ### Batch Processing Options
 
@@ -431,13 +432,15 @@ Configs are TOML files and share the same structure. Use `configs/example_config
 
 ### Key Sections
 - `[paths]`: input/output folders, optional CSVs for dates/pairs.
-- `[polygons]`: stable/moving area shapefiles and CRS.
+- `[geometry]`: reference and tracking geometry files, including optional batch wildcards.
 - `[pairing]`: pairing mode (`all`, `first_to_all`, `successive`, `custom`).
 - `[processing_mode]`: select `orthorectified`, `pixel`, or `3d` processing.
-- `[tracking_3d]`: configure camera geometry and optional automatic image undistortion for 3D processing.
+- `[camera]`: camera intrinsics and optional lens distortion coefficients.
+- `[tracking_3d]`: optional camera-to-3D coordinate transform and depth-image settings.
 - `[downsampling]`: optional downsampling for fast smoke tests.
 - `[flags]`: alignment/tracking/filtering toggles.
-- `[image_enhancement]`: optional image enhancement (CLAHE or percentile stretch) configuration.
+- `[image]`: zero-based source bands used for enhancement, alignment, and tracking.
+- `[image_enhancement]`: enhancement steps and band handling (`replace`, `append`, or `append_no_originals`).
 - `[cache]`: caching and recompute flags.
 - `[output]`: interactive plot display settings.
 - `[output_units]`: **required** - specifies whether movement values are normalized per year or reported as total displacement.

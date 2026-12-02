@@ -133,6 +133,9 @@ The `multitrack-run` command supports the following options:
 - `--config` (required): Path to TOML configuration file
 - `--verbose`: Enable verbose output with detailed information about processing steps
 - `--quiet`: Enable quiet mode with minimal output (only essential messages)
+- `--no-color`: Disable colored terminal output
+- `--log-file PATH`: Write logs to a specific file
+- `--log-level LEVEL`: Set file logging verbosity (`DEBUG`, `INFO`, `WARNING`, `ERROR`, or `CRITICAL`)
 
 ### Examples
 
@@ -157,7 +160,7 @@ Check and update these entries:
 - `paths.date_csv_path`: CSV file with image dates (or `"none"` if not used)
 - `paths.pairs_csv_path`: CSV file with image pairs (or `"none"` if not used)
 - `geometry.tracking_geometry_filename` and `geometry.reference_geometry_filename`: vector files with tracking geometry / reference geometry (`.shp`, `.geojson`, `.json`, `.fgb`, or `.gpkg`). Tracking points and reference points are used directly; polygons generate points.
-- Stable-area vector files can contain one or multiple singlepart polygons; they are merged into one reference area for alignment.
+- Reference geometry files can contain points or one or multiple singlepart polygons; polygon features are combined for alignment.
 - Tracking geometry files can contain points or one or multiple polygons. Provide an ID column to report stats per polygon; missing IDs are filled with the row index. Use `geometry.tracking_geometry_id_column` to choose the ID column name (default: `tracking_id`).
 - **Optional fallback**: If `reference_geometry_filename` is set to `"none"` or the file doesn't exist, the system will automatically use image bounds as the reference geometry for point-based tracking input.
 
@@ -168,7 +171,7 @@ input_folder = "../input/hillshades"
 date_csv_path = "../input/hillshades/image_dates.csv"
 pairs_csv_path = "../input/hillshades/image_pairs.csv"
 
-[polygons]
+[geometry]
 reference_geometry_filename = "reference_geometry.shp"
 tracking_geometry_filename = "tracking_geometry.shp"
 ```
@@ -312,7 +315,7 @@ Configuration files support wildcard patterns for vector file names. The `*` wil
 
 **Example configuration:**
 ```toml
-[polygons]
+[geometry]
 reference_geometry_filename = "reference_geometry_*.shp"
 tracking_geometry_filename = "tracking_geometry_*.shp"
 ```
@@ -331,7 +334,7 @@ For identifier `9109`, this will load `reference_geometry_9109.shp` and `trackin
    - Processes each identifier separately using the configuration
    - Replaces wildcards (`*`) in vector file names with the identifier
 
-**Stable / Moving Areas:**
-- Stable-area vector files can include one or multiple singlepart polygons; they are merged into one reference area for alignment.
-- Moving-area vector files can include one or multiple polygons. Provide an ID column to report stats per polygon; missing IDs are filled with the row index.
+**Reference / Tracking Geometry:**
+- Reference geometry files can include one or multiple singlepart polygons; they are combined into one reference geometry for alignment.
+- Tracking geometry files can include one or multiple polygons. Provide an ID column to report statistics per polygon; missing IDs are filled with row indices.
 - Use `geometry.tracking_geometry_id_column` to choose the ID column name (default: `tracking_id`).
