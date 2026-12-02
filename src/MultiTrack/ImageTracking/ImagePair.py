@@ -1313,7 +1313,16 @@ class ImagePair:
         appended1 = []
         appended2 = []
         steps = self.image_enhancement
-        for step in steps:
+        step_labels = {
+            "mask": "Mask", "clahe": "CLAHE", "percentile_stretch": "percentile stretch",
+            "adaptive_gamma": "adaptive gamma", "histogram_matching": "histogram matching",
+            "local_contrast_normalization": "local contrast normalization",
+            "multi_scale_retinex": "multi-scale Retinex", "difference_of_gaussians": "difference of Gaussians",
+            "unsharp_masking": "unsharp masking", "naof": "NAOF", "gradient_magnitude": "gradient magnitude",
+        }
+        for index, step in enumerate(steps, start=1):
+            step_name = step_labels.get(step.get("type"), step.get("type", "unknown"))
+            console.processing(f"Enhancement {index}/{len(steps)}: {step_name}")
             source1 = original_state1 if self.image_enhancement_band_mode != "replace" else state1
             source2 = original_state2 if self.image_enhancement_band_mode != "replace" else state2
             result1 = ImageProcessingState(source1.image.copy(), source1.valid_mask.copy())
@@ -1335,6 +1344,7 @@ class ImagePair:
             elif step.get("type") != "mask":
                 appended1.append(result1)
                 appended2.append(result2)
+            console.success(f"Enhancement {index}/{len(steps)} completed: {step_name}")
         if self.image_enhancement_band_mode != "replace":
             if not appended1:
                 appended1 = [original_state1]
@@ -1361,19 +1371,6 @@ class ImagePair:
             self.image1_valid_mask &= mask_for_grid(self.image_mask_path, self.image1_matrix.shape[-2:], self.image1_transform, self.crs, mode=self.image_mask_mode)
             self.image2_valid_mask &= mask_for_grid(self.image_mask_path, self.image2_matrix.shape[-2:], self.image2_transform, self.crs, mode=self.image_mask_mode)
 
-        step_labels = {
-            "mask": "Mask",
-            "clahe": "CLAHE",
-            "percentile_stretch": "percentile stretch",
-            "adaptive_gamma": "adaptive gamma",
-            "histogram_matching": "histogram matching",
-            "local_contrast_normalization": "local contrast normalization",
-            "multi_scale_retinex": "multi-scale Retinex",
-            "difference_of_gaussians": "difference of Gaussians",
-            "unsharp_masking": "unsharp masking",
-            "naof": "NAOF",
-            "gradient_magnitude": "gradient magnitude",
-        }
         step_names = [step_labels.get(step.get("type"), step.get("type")) for step in self.image_enhancement]
         if step_names:
             console.info(f"Image enhancement applied: {', '.join(step_names)}")

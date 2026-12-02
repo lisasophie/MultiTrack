@@ -988,6 +988,31 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
             if identifier is not None:
                 pair_id_short += f"; id: {identifier}"
             console.section_header("PREPROCESSING", "Loading and preparing images", f"({pair_id_short})", level=2)
+            enhancement_labels = {
+                "mask": "mask",
+                "clahe": "CLAHE",
+                "percentile_stretch": "percentile stretch",
+                "adaptive_gamma": "adaptive gamma",
+                "histogram_matching": "histogram matching",
+                "local_contrast_normalization": "local contrast normalization",
+                "multi_scale_retinex": "multi-scale Retinex",
+                "difference_of_gaussians": "difference of Gaussians",
+                "unsharp_masking": "unsharp masking",
+                "naof": "NAOF",
+                "gradient_magnitude": "gradient magnitude",
+            }
+            if do_image_enhancement:
+                enhancement_names = [
+                    enhancement_labels.get(step.get("type"), step.get("type", "unknown"))
+                    for step in image_enhancement
+                ]
+                console.info(
+                    f"Image enhancement planned: {len(enhancement_names)} step(s): "
+                    f"{', '.join(enhancement_names)}"
+                )
+            else:
+                console.info("Image enhancement disabled; loading and preparing images.")
+            console.processing("Loading image files and preparing the image pair.")
             console.info_verbose(f"File 1: {filename_1}")
             console.info_verbose(f"File 2: {filename_2}")
 
@@ -1186,6 +1211,7 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
 
             # Optional image enhancement before alignment/tracking.
             if do_image_enhancement and hasattr(image_pair, "enhance_images"):
+                console.info("Image pair loaded; starting configured enhancement steps.")
                 image_pair.enhance_images()
 
             # alignment with cache

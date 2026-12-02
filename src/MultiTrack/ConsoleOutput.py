@@ -339,7 +339,7 @@ class ConsoleOutput:
     def processing(self, message: str, indent: int = 0):
         """Print a processing message."""
         self.status('processing', message, indent)
-    
+
     def parameter_summary(self, params: Dict[str, Any], indent: int = 2):
         """
         Print a parameter summary (verbose only).
