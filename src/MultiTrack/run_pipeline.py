@@ -55,7 +55,8 @@ from .Utils import (
 )
 
 from .Cache import (
-    load_alignment_cache, save_alignment_cache,
+    alignment_cache_paths, has_enhanced_master_cache, load_alignment_cache,
+    save_alignment_cache,
     load_tracking_cache, save_tracking_cache,
     load_lod_cache, save_lod_cache,
 )
@@ -1209,10 +1210,26 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
 
 
 
+            # A cached alignment is based on the enhanced images. Reuse its
+            # enhanced master when available so enhancement is not repeated.
+            can_reuse_enhanced_master = (
+                do_alignment
+                and use_alignment_cache
+                and do_image_enhancement
+                and os.path.isfile(alignment_cache_paths(align_dir, token1, token2)[0])
+                and has_enhanced_master_cache(align_dir, token1)
+            )
+
             # Optional image enhancement before alignment/tracking.
-            if do_image_enhancement and hasattr(image_pair, "enhance_images"):
+            if (do_image_enhancement and not can_reuse_enhanced_master
+                    and hasattr(image_pair, "enhance_images")):
                 console.info("Image pair loaded; starting configured enhancement steps.")
                 image_pair.enhance_images()
+            elif can_reuse_enhanced_master:
+                console.info(
+                    "Cached enhanced master and aligned images found; "
+                    "skipping repeated image enhancement."
+                )
 
             # alignment with cache
             if do_alignment:

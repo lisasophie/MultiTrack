@@ -74,6 +74,23 @@ def alignment_cache_paths(align_dir: str, year1: str, year2: str):
     meta_json   = os.path.join(align_dir, f"alignment_meta_{year1}_{year2}.json")
     return aligned_tif, aligned_depth_tif, control_pts, meta_json
 
+
+def enhanced_master_cache_path(align_dir: str, year1: str) -> str:
+    """Return the path of the enhanced master image stored with an alignment cache."""
+    return os.path.join(align_dir, f"master_image_{year1}.tif")
+
+
+def has_enhanced_master_cache(align_dir: str, year1: str) -> bool:
+    """Return whether an enhanced master image is available for an alignment cache."""
+    path = enhanced_master_cache_path(align_dir, year1)
+    if not os.path.isfile(path):
+        return False
+    try:
+        with rasterio.open(path) as src:
+            return src.width > 0 and src.height > 0 and src.count > 0
+    except (OSError, rasterio.errors.RasterioIOError):
+        return False
+
 def save_alignment_cache(image_pair, align_dir: str, year1: str, year2: str,
                          align_params: dict, filenames: dict, dates: dict,
                          version: str = "v1", save_truecolor_aligned: bool = False,
@@ -158,7 +175,7 @@ def save_alignment_cache(image_pair, align_dir: str, year1: str, year2: str,
             dst.write(image_pair.image2_matrix)
 
     if save_enhanced_master:
-        master_tif = os.path.join(align_dir, f"master_image_{year1}.tif")
+        master_tif = enhanced_master_cache_path(align_dir, year1)
         master_profile = profile.copy()
         master_profile.update({
             "count": 1 if image_pair.image1_matrix.ndim == 2 else image_pair.image1_matrix.shape[0],
@@ -239,6 +256,17 @@ def load_alignment_cache(image_pair, align_dir: str, year1: str, year2: str) -> 
     aligned_tif, aligned_depth_tif, control_pts, meta_json = alignment_cache_paths(align_dir, year1, year2)
     if not os.path.exists(aligned_tif):
         return False
+
+    # Reuse the enhanced master as well when it is available. This keeps the
+    # tracking inputs consistent with the cached aligned image.
+    master_tif = enhanced_master_cache_path(align_dir, year1)
+    if os.path.exists(master_tif):
+        try:
+            with rasterio.open(master_tif) as master_src:
+                image_pair.image1_matrix = normalize_image_shape(master_src.read())
+                image_pair.image1_transform = master_src.transform
+        except (OSError, rasterio.errors.RasterioIOError):
+            return False
     src = rasterio.open(aligned_tif, "r")
     arr = src.read()
     image_pair.crs = src.crs
