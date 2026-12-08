@@ -1,4 +1,5 @@
 import os
+import math
 import warnings
 
 import geopandas as gpd
@@ -739,6 +740,14 @@ class ImagePair:
                 valid_mask1=self.image1_valid_mask,
                 valid_mask2=self.image2_valid_mask,
             )
+            minimum_valid_points = max(
+                6,
+                math.ceil(self.alignment_parameters.number_of_control_points * 0.2),
+            )
+            if len(tracked_control_points) < minimum_valid_points:
+                self.valid_alignment_possible = False
+                self.images_aligned = False
+                return
             self.alignment_transformation_matrix = alignment_transformation_matrix
             self.depth_image2 = move_image_matrix_from_transformation(self.depth_image2, alignment_transformation_matrix,
                                                   target_shape=self.depth_image1.shape[-2:])
@@ -755,6 +764,14 @@ class ImagePair:
                 valid_mask2=self.image2_valid_mask,
                 return_alignment_transformation_matrix=True,
             )
+            minimum_valid_points = max(
+                6,
+                math.ceil(self.alignment_parameters.number_of_control_points * 0.2),
+            )
+            if len(tracked_control_points) < minimum_valid_points:
+                self.valid_alignment_possible = False
+                self.images_aligned = False
+                return
             self.alignment_transformation_matrix = alignment_transformation_matrix
 
         # The aligned second image uses image 1's grid. Keep the user mask in
