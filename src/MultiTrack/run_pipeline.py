@@ -622,7 +622,9 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
     do_alignment = bool(_get(cfg, "flags", "do_alignment", True))
     do_tracking = bool(_get(cfg, "flags", "do_tracking", True))
     do_filtering = bool(_get(cfg, "flags", "do_filtering", True))
-    do_lod_calculation = bool(_get(cfg, "flags", "do_lod_calculation", True))
+    # LoD is part of the filtering/quality stage by default. It remains an
+    # explicit separate option so users can calculate LoD without filtering.
+    do_lod_calculation = bool(_get(cfg, "flags", "do_lod_calculation", do_filtering))
     display_plots = bool(_get(cfg, "output", "display_plots", False))
 
     use_alignment_cache = bool(_get(cfg, "cache", "use_alignment_cache", True) if do_alignment else False)
