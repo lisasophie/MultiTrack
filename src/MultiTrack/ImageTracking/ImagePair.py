@@ -407,10 +407,12 @@ class ImagePair:
             self.image1_matrix_original = self.image1_matrix.copy()
             self.image2_matrix_original = self.image2_matrix.copy()
 
-            # Check channel compatibility
-            check_channels_compatible(self.image1_matrix, self.image2_matrix)
-
             self.select_image_channels(self.image_bands)
+
+            # Check compatibility after selecting the configured bands. This
+            # allows grayscale tracking from source files with extra alpha or
+            # metadata bands.
+            check_channels_compatible(self.image1_matrix, self.image2_matrix)
 
             # Harmonize datatypes
             self.image1_matrix, self.image2_matrix = harmonize_dtypes(self.image1_matrix, self.image2_matrix)
@@ -498,9 +500,11 @@ class ImagePair:
             self.image1_transform = tform
             self.image2_transform = tform
 
-            # Check channel compatibility for non-georeferenced images
-            check_channels_compatible(self.image1_matrix, self.image2_matrix)
             self.select_image_channels(self.image_bands)
+
+            # Check compatibility after selecting the configured bands. This
+            # keeps the channel check consistent with the georeferenced path.
+            check_channels_compatible(self.image1_matrix, self.image2_matrix)
 
             # Harmonize dtypes (may already be uint16, but verifies)
             self.image1_matrix, self.image2_matrix = harmonize_dtypes(self.image1_matrix, self.image2_matrix)
