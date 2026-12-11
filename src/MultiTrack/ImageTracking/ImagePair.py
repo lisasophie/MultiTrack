@@ -142,6 +142,7 @@ class ImagePair:
         # Optional: Store position images corresponding to non-georeferenced images for 3d displacement calculation
         self.depth_image1 = None
         self.depth_image2 = None
+        self.reuse_first_depth_image = False
 
         self.tracking_quality = None
 
@@ -468,23 +469,33 @@ class ImagePair:
                 depth_image2_path = os.path.join(os.path.dirname(filename_2), "Depth_images", basename2
                                                  + "_depth.tiff")
                 
-                # Validate depth image files exist
+                # The first depth image is required. If the second one is
+                # missing, reuse the first image as an explicit fallback.
                 if not os.path.exists(depth_image1_path):
                     raise FileNotFoundError(f"Depth image file does not exist: {depth_image1_path}")
-                if not os.path.exists(depth_image2_path):
-                    raise FileNotFoundError(f"Depth image file does not exist: {depth_image2_path}")
-                
+
                 depth_image1 = rasterio.open(depth_image1_path, 'r').read()
-                depth_image2 = rasterio.open(depth_image2_path, 'r').read()
                 depth_image1 = np.squeeze(depth_image1)
-                depth_image2 = np.squeeze(depth_image2)
+                if os.path.exists(depth_image2_path):
+                    depth_image2 = rasterio.open(depth_image2_path, 'r').read()
+                    depth_image2 = np.squeeze(depth_image2)
+                else:
+                    depth_image2 = None
+                    self.reuse_first_depth_image = True
+                    console.warning(
+                        "No depth image found for the second image. "
+                        "The depth image of the first image will be reused; "
+                        "depth change cannot be measured."
+                    )
+
                 if self.undistort_image:
                     depth_image1 = undistort_camera_image(depth_image1, self.camera_intrinsics_matrix,
                                                           self.camera_distortion_coefficients)
-                    depth_image2 = undistort_camera_image(depth_image2, self.camera_intrinsics_matrix,
-                                                          self.camera_distortion_coefficients)
+                    if depth_image2 is not None:
+                        depth_image2 = undistort_camera_image(depth_image2, self.camera_intrinsics_matrix,
+                                                              self.camera_distortion_coefficients)
                 self.depth_image1 = depth_image1
-                self.depth_image2 = depth_image2
+                self.depth_image2 = depth_image1 if depth_image2 is None else depth_image2
 
             # Top-left crop to common size
             h = min(self.image1_matrix.shape[-2], self.image2_matrix.shape[-2])
@@ -753,9 +764,13 @@ class ImagePair:
                 self.images_aligned = False
                 return
             self.alignment_transformation_matrix = alignment_transformation_matrix
-            self.depth_image2 = move_image_matrix_from_transformation(self.depth_image2, alignment_transformation_matrix,
-                                                  target_shape=self.depth_image1.shape[-2:])
-            console.success("Depth image resampled.")
+            if not self.reuse_first_depth_image:
+                self.depth_image2 = move_image_matrix_from_transformation(
+                    self.depth_image2,
+                    alignment_transformation_matrix,
+                    target_shape=self.depth_image1.shape[-2:],
+                )
+                console.success("Depth image resampled.")
 
         else:
             _, new_image2_matrix, tracked_control_points, alignment_transformation_matrix = align_images_lsm_scarce(
