@@ -997,7 +997,37 @@ class ImagePair:
                 tracked_pixels=tracked_points, raster_transform=self.image1_transform, crs=tracking_input.crs,
                 time_between_observations=self.time_between_observations,
                 output_unit_mode=self.output_units_mode)
+        if self.convert_to_3d_displacement:
+            self._add_pixel_lod_measurement(georeferenced_tracked_points)
         return georeferenced_tracked_points
+
+    def _add_pixel_lod_measurement(self, tracked_points: gpd.GeoDataFrame) -> None:
+        """Add the pixel displacement in the configured output time unit for 3D LoD."""
+        source_column = "movement_distance_pixels"
+        target_column = "movement_distance_pixels_" + self.output_units_mode
+        if source_column not in tracked_points.columns:
+            tracked_points[target_column] = np.nan
+            return
+
+        if self.output_units_mode == "total":
+            tracked_points[target_column] = tracked_points[source_column]
+        elif self.output_units_mode == "per_year":
+            factor = self.time_between_observations.total_seconds() / (86400 * 365.25)
+            tracked_points[target_column] = tracked_points[source_column] / factor
+        elif self.output_units_mode == "per_second":
+            tracked_points[target_column] = tracked_points[source_column] / self.time_between_observations.total_seconds()
+        elif self.output_units_mode == "per_day":
+            tracked_points[target_column] = tracked_points[source_column] / (self.time_between_observations.total_seconds() / 86400)
+        elif self.output_units_mode == "per_hour":
+            tracked_points[target_column] = tracked_points[source_column] / self.time_between_observations.total_seconds() * 3600
+        else:
+            raise ValueError(f"Did not recognize output unit mode {self.output_units_mode}")
+
+    def _lod_displacement_column(self) -> str:
+        """Return the displacement column used for LoD filtering."""
+        if self.convert_to_3d_displacement:
+            return "movement_distance_pixels_" + self.output_units_mode
+        return self.displacement_column_name
 
     def perform_point_tracking(self, reference_area: gpd.GeoDataFrame, tracking_area: gpd.GeoDataFrame) -> None:
         """
@@ -1187,6 +1217,7 @@ class ImagePair:
                 camera_to_3d_coordinates_transform=self.camera_to_3d_coordinates_transform,
                 time_between_observations=self.time_between_observations,
                 output_unit_mode=self.output_units_mode)
+            self._add_pixel_lod_measurement(tracked_points)
         else:
             tracked_points = georeference_tracked_points(tracked_control_pixels_valid,
                                                          self.image1_transform,
@@ -1267,10 +1298,13 @@ class ImagePair:
                 self.displacement_column_name)
         self.level_of_detection_points = filtered_level_of_detection_points
 
-        self.level_of_detection = np.nanquantile(filtered_level_of_detection_points.loc[filtered_level_of_detection_points["valid"],self.displacement_column_name],
+        lod_displacement_column = self._lod_displacement_column()
+        self.level_of_detection = np.nanquantile(filtered_level_of_detection_points.loc[filtered_level_of_detection_points["valid"],lod_displacement_column],
                                                  level_of_detection_quantile)
 
-        if points_for_lod_calculation.crs is not None:
+        if self.convert_to_3d_displacement:
+            unit_name_spatial = "pixel"
+        elif points_for_lod_calculation.crs is not None:
             crs_obj = PyprojCRS.from_user_input(points_for_lod_calculation.crs)
             unit_name_spatial = crs_obj.axis_info[0].unit_name if crs_obj.is_projected else "meter"
         elif self.coordinate_system_unit_name is not None:
@@ -1295,8 +1329,10 @@ class ImagePair:
 
         if not self.valid_alignment_possible:
             return
+        lod_displacement_column = self._lod_displacement_column()
+        lod_unit = "pixel" if self.convert_to_3d_displacement else self.coordinate_system_unit_name
         self.tracking_results = filter_lod_points(self.tracking_results, self.level_of_detection,
-                                                  self.displacement_column_name, velocity_unit = self.coordinate_system_unit_name + " " + self.output_units_mode.replace("_", " "))
+                                                  lod_displacement_column, velocity_unit = lod_unit + " " + self.output_units_mode.replace("_", " "))
 
 
     def enhance_images(self):

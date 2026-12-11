@@ -518,11 +518,12 @@ def load_lod_cache(image_pair: ImagePair, track_dir: str, year1: str, year2: str
     try:
         filtered_level_of_detection_points = gpd.read_file(lod_geojson)
         # Recalculate the level of detection from the cached LoD points
-        image_pair.level_of_detection_points = filtered_level_of_detection_points
+        lod_displacement_column = image_pair._lod_displacement_column()
         image_pair.level_of_detection = np.nanquantile(filtered_level_of_detection_points.loc[
                                                      filtered_level_of_detection_points[
-                                                         "valid"], image_pair.displacement_column_name],
+                                                         "valid"], lod_displacement_column],
                                                  image_pair.filter_parameters.level_of_detection_quantile)
+        image_pair.level_of_detection_points = filtered_level_of_detection_points
         return True
     except Exception:
         return False

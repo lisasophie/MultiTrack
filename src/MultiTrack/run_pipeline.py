@@ -1296,6 +1296,11 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
                 console.section_header("TRACKING", "Detecting movement between images", f"({pair_id_short})", level=2)
                 if use_tracking_cache:
                     used_cache_tracking = load_tracking_cache(image_pair, track_dir, token1, token2)
+                    if (used_cache_tracking and image_pair.convert_to_3d_displacement
+                            and image_pair._lod_displacement_column() not in image_pair.tracking_results.columns):
+                        used_cache_tracking = False
+                        image_pair.tracking_results = None
+                        console.warning("3D tracking cache has no pixel LoD measurement; recomputing.")
                     if image_pair.convert_to_3d_displacement & (image_pair.coordinate_system_unit_name == "pixel") | (image_pair.coordinate_system_unit_name is None):
                         image_pair.coordinate_system_unit_name = "meter"
                     if used_cache_tracking:
