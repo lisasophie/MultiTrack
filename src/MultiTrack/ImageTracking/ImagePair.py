@@ -355,6 +355,8 @@ class ImagePair:
         -------
         None
         """
+        console = get_console()
+
         # Validate file existence before opening
         if not os.path.exists(filename_1):
             raise FileNotFoundError(f"Image file does not exist: {filename_1}")
