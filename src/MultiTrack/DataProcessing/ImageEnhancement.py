@@ -144,10 +144,17 @@ def _method_parameters(config, section, method_name, occurrence):
             _invalid_enhancement_config(method_name)
         return _validate_unsharp_masking_parameters(value)
     if method_name == "naof":
-        value = section.get("naof", [])
-        if value != []:
+        value = section.get("naof", [3])
+        if value == []:
+            value = [3]
+        if not isinstance(value, list) or len(value) != 1:
             _invalid_enhancement_config(method_name)
-        return {}
+        kernel_size = value[0]
+        if isinstance(kernel_size, bool) or not isinstance(kernel_size, (int, np.integer)):
+            raise ValueError("NAOF kernel_size must be an odd integer greater than or equal to 3.")
+        if kernel_size < 3 or kernel_size % 2 == 0:
+            raise ValueError("NAOF kernel_size must be an odd integer greater than or equal to 3.")
+        return {"kernel_size": int(kernel_size)}
     if method_name == "gradient_magnitude":
         value = section.get("gradient_magnitude", [0.0])
         if not isinstance(value, list) or len(value) != 1:
@@ -359,9 +366,8 @@ def apply_image_enhancement_step(state, enhancement_step):
         return state
     if method_name == "naof":
         parameters = enhancement_step.get("parameters", {})
-        if parameters != {}:
-            _invalid_enhancement_config("naof")
-        state.image = _apply_naof(state.image, state.valid_mask)
+        kernel_size = parameters.get("kernel_size", 3)
+        state.image = _apply_naof(state.image, state.valid_mask, kernel_size)
         return state
     if method_name == "gradient_magnitude":
         parameters = enhancement_step.get("parameters", {})
@@ -697,33 +703,38 @@ def _apply_unsharp_masking(image_matrix, valid_mask, sigma, amount):
     return result
 
 
-def _naof_kernels():
-    """Return the four fixed GIV NAOF directional kernels.
+def _naof_kernels(kernel_size=3):
+    """Return symmetric second-order NAOF kernels for four orientations.
 
-    Each kernel is antisymmetric and uses the eight neighbouring pixels. The
-    second kernel is the 90-degree rotation of the first; the remaining pair
-    supplies the interleaved 45-degree orientations used by GIV.
+    The construction follows the adapted NAOF formulation of Van Wyk de Vries
+    and Wickert (2021), with a configurable odd window size. Each kernel has
+    zero sum and is invariant under 180-degree rotation.
     """
-    diagonal = np.array([
-        [-1.0, -1.0, 0.0],
-        [-1.0, 0.0, 1.0],
-        [0.0, 1.0, 1.0],
-    ])
-    axial = np.array([
-        [-1.0, -1.0, -1.0],
-        [0.0, 0.0, 0.0],
-        [1.0, 1.0, 1.0],
-    ])
-    return (diagonal, np.rot90(diagonal), axial, np.rot90(axial))
+    if isinstance(kernel_size, bool) or not isinstance(kernel_size, (int, np.integer)):
+        raise ValueError("NAOF kernel_size must be an odd integer greater than or equal to 3.")
+    if kernel_size < 3 or kernel_size % 2 == 0:
+        raise ValueError("NAOF kernel_size must be an odd integer greater than or equal to 3.")
+    size = int(kernel_size)
+    center = size // 2
+    horizontal = np.full((size, size), -1.0)
+    horizontal[center, :] = size - 1
+    vertical = horizontal.T.copy()
+    main_diagonal = np.zeros((size, size), dtype=np.float64)
+    anti_diagonal = np.zeros_like(main_diagonal)
+    indices = np.arange(size)
+    main_diagonal[indices, indices] = -1.0
+    anti_diagonal[indices, size - 1 - indices] = -1.0
+    main_diagonal[center, center] = size - 1
+    anti_diagonal[center, center] = size - 1
+    return horizontal, vertical, main_diagonal, anti_diagonal
 
 
-def _apply_naof(image_matrix, valid_mask):
-    """Apply GIV's Near Anisotropic Orientation Filter independently per band.
+def _apply_naof(image_matrix, valid_mask, kernel_size=3):
+    """Apply adapted NAOF independently per band using strict valid support.
 
-    Invalid pixels are excluded by strict 3x3 support masking, so they cannot
-    become artificial edges. The zero-response orientation is defined as zero.
-    Boundary convolution uses reflected samples, matching the other spatial
-    filters in this module; invalid output pixels retain their input values.
+    The response is equivalent to the R reference's trigonometric combination,
+    but uses two normalized sums and safe zero-denominator handling. NoData
+    pixels are excluded from strict kernel-sized neighbourhoods.
     """
     from scipy.ndimage import convolve
 
@@ -732,22 +743,24 @@ def _apply_naof(image_matrix, valid_mask):
     bands = [image] if image.ndim == 2 else image
     outputs = [result] if result.ndim == 2 else result
     grid_mask = np.asarray(valid_mask, dtype=bool)
-    kernels = _naof_kernels()
-    support_kernel = np.ones((3, 3), dtype=np.float64)
+    kernels = _naof_kernels(kernel_size)
+    support_kernel = np.ones((kernel_size, kernel_size), dtype=np.float64)
 
     for band, output in zip(bands, outputs):
         valid = grid_mask & np.isfinite(band)
         values = np.asarray(band, dtype=np.float64)
         prepared = np.where(valid, values, 0.0)
-        support = convolve(valid.astype(np.float64), support_kernel, mode="reflect") == 9.0
+        support = convolve(valid.astype(np.float64), support_kernel, mode="reflect") == kernel_size ** 2
+        conv1, conv2, conv3, conv4 = (
+            convolve(prepared, kernel, mode="reflect") for kernel in kernels
+        )
         accumulated = np.zeros(values.shape, dtype=np.float64)
-        for kernel in kernels:
-            first = convolve(prepared, kernel, mode="reflect")
-            second = convolve(prepared, np.rot90(kernel), mode="reflect")
+        for numerator, first, second in ((conv1 + conv2, conv1, conv2),
+                                         (conv3 + conv4, conv3, conv4)):
             denominator = np.hypot(first, second)
-            response = np.zeros_like(values)
-            np.divide(second, denominator, out=response, where=denominator > 0)
-            accumulated += response
+            contribution = np.zeros_like(values)
+            np.divide(numerator, denominator, out=contribution, where=denominator > 0)
+            accumulated += contribution
         usable = valid & support
         output[usable] = accumulated[usable]
     return result

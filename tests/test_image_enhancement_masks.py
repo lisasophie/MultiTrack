@@ -3,6 +3,7 @@ import pytest
 
 from MultiTrack.DataProcessing.ImageEnhancement import (
     ImageProcessingState,
+    _naof_kernels,
     apply_image_enhancement_state,
     normalize_image_enhancement,
 )
@@ -304,3 +305,35 @@ def test_naof_constant_band_has_zero_response():
     steps = normalize_image_enhancement({"image_enhancement": {"steps": ["naof"]}})
     result = apply_image_enhancement_state(image, steps).image
     np.testing.assert_allclose(result, 0.0)
+
+
+@pytest.mark.parametrize("size", [3, 5, 7])
+def test_naof_kernels_match_symmetric_zero_sum_reference_structure(size):
+    kernels = _naof_kernels(size)
+    assert all(kernel.shape == (size, size) for kernel in kernels)
+    for kernel in kernels:
+        np.testing.assert_array_equal(kernel, np.rot90(kernel, 2))
+        assert kernel.sum() == 0
+    center = size // 2
+    np.testing.assert_array_equal(kernels[0][center], np.full(size, size - 1))
+    np.testing.assert_array_equal(kernels[1][:, center], np.full(size, size - 1))
+    assert kernels[2][center, center] == size - 1
+    assert kernels[3][center, center] == size - 1
+
+
+@pytest.mark.parametrize("size", [0, 2, 4, 2.5, True])
+def test_naof_rejects_invalid_kernel_sizes(size):
+    config = {"image_enhancement": {"steps": ["naof"], "naof": [size]}}
+    with pytest.raises(ValueError, match="NAOF kernel_size"):
+        normalize_image_enhancement(config)
+
+
+def test_naof_support_mask_scales_with_kernel_size():
+    image = np.arange(49, dtype=np.float64).reshape(7, 7)
+    image[3, 3] = np.nan
+    steps = normalize_image_enhancement({
+        "image_enhancement": {"steps": ["naof"], "naof": [5]}
+    })
+    result = apply_image_enhancement_state(image, steps).image
+    assert np.isnan(result[3, 3])
+    assert np.all(result[1:6, 1:6][~np.eye(5, dtype=bool)] == image[1:6, 1:6][~np.eye(5, dtype=bool)])

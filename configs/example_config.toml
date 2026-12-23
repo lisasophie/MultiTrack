@@ -189,8 +189,10 @@ multi_scale_retinex = [[15.0, 80.0, 250.0]] # arguments: gaussian_sigmas
 
 # NAOF enhances trackable image features such as edges, cracks and snow patterns,
 # especially under changing illumination, shadows or cloud cover.
-# Add "naof" to image_enhancement_steps; no additional parameters are required.
-naof = [] # arguments: none
+# Add "naof" to image_enhancement_steps; the optional argument is an odd
+# kernel size >= 3 (default: 3). The adapted filter uses symmetric,
+# second-order directional kernels and strict NoData neighbourhood masking.
+naof = [3] # arguments: kernel_size
 
 # Gradient Magnitude can make edges and trackable structures more visible
 # before alignment and tracking. Start with 0.0; use 1.0–2.0 only when noise
