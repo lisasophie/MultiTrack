@@ -754,7 +754,8 @@ class ImagePair:
             )
             minimum_valid_points = max(
                 6,
-                math.ceil(self.alignment_parameters.number_of_control_points * 0.2),
+                math.ceil(self.alignment_parameters.number_of_control_points
+                          * self.alignment_parameters.minimum_valid_alignment_point_ratio),
             )
             if len(tracked_control_points) < minimum_valid_points:
                 self.valid_alignment_possible = False
@@ -782,7 +783,8 @@ class ImagePair:
             )
             minimum_valid_points = max(
                 6,
-                math.ceil(self.alignment_parameters.number_of_control_points * 0.2),
+                math.ceil(self.alignment_parameters.number_of_control_points
+                          * self.alignment_parameters.minimum_valid_alignment_point_ratio),
             )
             if len(tracked_control_points) < minimum_valid_points:
                 self.valid_alignment_possible = False

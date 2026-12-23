@@ -24,6 +24,9 @@ class AlignmentParameters:
     cross_correlation_threshold_alignment : float
         Minimum cross-correlation coefficient (0-1) for accepting a control point
         as valid for alignment.
+    minimum_valid_alignment_point_ratio : float
+        Minimum fraction of requested control points that must be valid for
+        alignment, in addition to the six-point affine minimum.
     maximal_alignment_movement : float or None
         Maximum allowed movement in pixels for control points. Points with
         movement exceeding this value are excluded from alignment.
@@ -49,6 +52,7 @@ class AlignmentParameters:
             self.control_cell_size = parameter_dict.get("control_cell_size") or parameter_dict.get(
                 "image_alignment_control_cell_size")
             self.cross_correlation_threshold_alignment = parameter_dict.get("cross_correlation_threshold_alignment")
+            self.minimum_valid_alignment_point_ratio = parameter_dict.get("minimum_valid_alignment_point_ratio")
             self.maximal_alignment_movement = parameter_dict.get("maximal_alignment_movement")
             self.control_search_extent_full_cell = None  # Will be computed during alignment
 
@@ -73,6 +77,14 @@ class AlignmentParameters:
         if self.cross_correlation_threshold_alignment is not None:
             if not 0 <= self.cross_correlation_threshold_alignment <= 1:
                 raise ValueError(f"cross_correlation_threshold_alignment must be between 0 and 1, got {self.cross_correlation_threshold_alignment}")
+
+        if self.minimum_valid_alignment_point_ratio is None:
+            raise ValueError("minimum_valid_alignment_point_ratio is required")
+        if not 0 <= self.minimum_valid_alignment_point_ratio <= 1:
+            raise ValueError(
+                "minimum_valid_alignment_point_ratio must be between 0 and 1, "
+                f"got {self.minimum_valid_alignment_point_ratio}"
+            )
         
         if self.maximal_alignment_movement is not None and self.maximal_alignment_movement < 0:
             raise ValueError(f"maximal_alignment_movement must be non-negative, got {self.maximal_alignment_movement}")
@@ -99,6 +111,8 @@ class AlignmentParameters:
             f"\tcontrol search (user deltas, posx,negx,posy,negy): {self.control_search_extent_deltas}\n"
             f"\tcell size: {self.control_cell_size}\n"
             f"\tCC threshold (alignment): {self.cross_correlation_threshold_alignment}\n"
+            f"\tminimum valid alignment point ratio: {self.minimum_valid_alignment_point_ratio} "
+            f"({self.minimum_valid_alignment_point_ratio:.1%})\n"
             f"\tmax movement (px): {self.maximal_alignment_movement}\n"
         )
 
@@ -115,6 +129,7 @@ class AlignmentParameters:
             "image_alignment_number_of_control_points": self.number_of_control_points,
             "image_alignment_control_cell_size": self.control_cell_size,
             "cross_correlation_threshold_alignment": self.cross_correlation_threshold_alignment,
+            "minimum_valid_alignment_point_ratio": self.minimum_valid_alignment_point_ratio,
             "maximal_alignment_movement": self.maximal_alignment_movement,
             "control_search_extent_px": self.control_search_extent_px,
             "control_search_extent_full_cell": self.control_search_extent_full_cell,

@@ -728,6 +728,9 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
         "control_search_extent_px": tuple(_require(cfg, "alignment", "control_search_extent_px")),
         "control_cell_size": _require(cfg, "alignment", "control_cell_size"),
         "cross_correlation_threshold_alignment": _require(cfg, "alignment", "cross_correlation_threshold_alignment"),
+        "minimum_valid_alignment_point_ratio": _require(
+            cfg, "alignment", "minimum_valid_alignment_point_ratio"
+        ),
         "maximal_alignment_movement": _as_optional_value(_get(cfg, "alignment", "maximal_alignment_movement"))
     })
 
@@ -1378,6 +1381,8 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
                         dates={token1: dt1_string, token2: dt2_string},
                     )
                     console.cache_info("saved", track_dir, f"{dt1_string}->{dt2_string}", cache_type="tracking")
+                if not any(step.get("type") == "mask" for step in image_pair.image_enhancement):
+                    image_pair.apply_custom_mask_to_tracking_results()
             else:
                 console.info("Tracking is disabled (alignment-only run).")
 

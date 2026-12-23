@@ -240,6 +240,10 @@ control_cell_size = 50
 # Range: 0.0 to 1.0, higher = stricter matching
 cross_correlation_threshold_alignment = 0.8
 
+# Minimum fraction of requested alignment points that must be valid
+# Range: 0.0 to 1.0; six valid points are always required mathematically
+minimum_valid_alignment_point_ratio = 0.2
+
 # Maximum allowed displacement of alignment points in pixels
 # Used to filter out spurious control points
 # Set to "none" to disable this filter
