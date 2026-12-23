@@ -32,30 +32,29 @@ output_folder = "/path/to/output/hillshades"
 # Searched recursively in input_folder and subdirectories. If not found there,
 # an absolute path can be used. Cannot be in multiple locations.
 # Format: dataset;date (e.g., "1935002;2018-01-01")
-# Legacy format year;date is still accepted
 # Can be set to "none" if the date is reflected in the filename
 date_csv_path = "image_dates.csv"
 
 # Path to CSV file defining custom image pairs
 # Searched recursively in input_folder and subdirectories. If not found there,
-# an absolute path can be used. Cannot be in multiple locations.
+# an absolute path can be used.
 # Format: dataset_earlier;dataset_later (e.g., "1935002;1935003")
-# Legacy format date_earlier;date_later is still accepted
 # Can be set to "none" if "all" or "successive" pairing mode is selected below
 pairs_csv_path = "image_pairs.csv"
 
 # Optional external mask file (Shapefile, GeoJSON, GeoPackage, or raster).
+# This mask is used as an image enhancement step (only if set as an image_enhancement.step)
+# and for filtering the tracked points.
 # Use "none" to disable the custom mask.
 image_mask_path = "none"
 
 [geometry]
-# Vector file defining the reference geometry (no expected movement).
+# Vector file defining the reference geometry (no expected movement), used for image alignment.
 # Point geometries are tracked directly. Polygon geometries are used to generate
 # reference points. Supported formats: Shapefile (.shp), GeoJSON (.geojson/.json),
 # FlatGeobuf (.fgb), or GeoPackage (.gpkg).
 # Searched recursively in input_folder and subdirectories. If not found there,
-# an absolute path can be used. Cannot be in multiple locations.
-# Used for image alignment - reference geometry provides reliable control points.
+# an absolute path can be used.
 # Can be set to "none" to use image bounds minus the tracking geometry as reference geometry
 # (this assumes all areas outside the tracking geometry are stable; alignment quality may be
 #  slightly lower but can be improved by increasing number_of_control_points)
@@ -68,13 +67,12 @@ image_mask_path = "none"
 # Polygon features are combined into one reference geometry for alignment.
 reference_geometry_filename = "reference_geometry.shp"
 
-# Vector file defining the tracking input.
+# Vector file defining the tracking input (area where movement is expected).
 # Point geometries are tracked directly. Polygon geometries are used to generate
 # tracking points. Supported formats: Shapefile (.shp), GeoJSON (.geojson/.json),
 # FlatGeobuf (.fgb), or GeoPackage (.gpkg).
 # Searched recursively in input_folder and subdirectories. If not found there,
-# an absolute path can be used. Cannot be in multiple locations.
-# Used to define the input geometry for movement tracking.
+# an absolute path can be used.
 #
 # NOTE: Wildcard pattern (*) is supported for batch processing mode.
 # The * will be replaced with the identifier when processing in batch mode.
@@ -94,7 +92,7 @@ tracking_geometry_id_column = "tracking_id"
 # smaller than the available images, this can significantly improve computation times. The images are cropped to the
 # bounding box of the given stable and moving areas plus the specified buffer length. For georeferenced images, the
 # buffer should be given in CRS units, and for non-georeferenced images it should be given in pixels.
-image_cropping_buffer = "none"# 100
+image_cropping_buffer = "none" # 100
 
 [pairing]
 # Strategy for pairing images for tracking:
@@ -159,10 +157,10 @@ do_filtering = true      # Remove outliers from tracking results
 # original selected bands and its result is added as a new band group.
 # With "append", the cache preview files aligned_image and master_image also contain all bands.
 band_mode = "replace"
+
 # Available enhancement steps: "mask", "clahe", "percentile_stretch", "adaptive_gamma",
 # "histogram_matching", "local_contrast_normalization", "multi_scale_retinex",
 # "difference_of_gaussians", "unsharp_masking", "naof", "gradient_magnitude".
-
 steps = []
 
 # Mask: excludes NoData pixels and applies the optional custom mask. A buffer
@@ -193,6 +191,7 @@ multi_scale_retinex = [[15.0, 80.0, 250.0]] # arguments: gaussian_sigmas
 # especially under changing illumination, shadows or cloud cover.
 # Add "naof" to image_enhancement_steps; no additional parameters are required.
 naof = [] # arguments: none
+
 # Gradient Magnitude can make edges and trackable structures more visible
 # before alignment and tracking. Start with 0.0; use 1.0–2.0 only when noise
 # causes problems, because stronger smoothing can remove fine image details.
@@ -237,7 +236,7 @@ control_search_extent_px = [2, 2, 2, 2]
 control_cell_size = 50
 
 # Minimum cross-correlation threshold for accepting a control point match
-# Range: 0.0 to 1.0, higher = stricter matching
+# Range: 0.0 to 1.0, higher = stricter matching; set "none" to disable
 cross_correlation_threshold_alignment = 0.8
 
 # Minimum fraction of requested alignment points that must be valid
@@ -264,7 +263,7 @@ distance_of_tracked_points_px = 100
 movement_cell_size = 100
 
 # Minimum cross-correlation threshold for accepting a movement match
-# Range: 0.0 to 1.0, lower = more permissive
+# Range: 0.0 to 1.0, lower = more permissive; set "none" to disable
 cross_correlation_threshold_movement = 0.1
 
 # Minimum fraction of originally generated points that must pass the
@@ -319,66 +318,59 @@ use_adaptive_tracking_window = false
 # Level of Detection (LoD) - minimum detectable movement threshold
 # Quantile of movement magnitudes used to define the LoD: Percentage of points in the reference area that need to display a
 # lower displacement in order for a tracked movement to be considered significant
-# Must be between 0.0 and 1.0
+# Must be between 0.0 and 1.0; set "none" to disable
 # Higer value = More conservative filtering of tracked points
-# Only used if do_lod_calculation = true
 level_of_detection_quantile = 0.5
 
 # Number of points used to calculate the LoD
-# Higher values = More accurate calculation of LoD, but requires more computation
-# Only used if do_lod_calculation = true
+# Higher values = More accurate calculation of LoD, but requires more computation; set "none" to disable
 number_of_points_for_level_of_detection = 50
 
 # --- Movement Bearing Filters ---
-
 # Maximum allowed difference from neighborhood median
 # Compares each point's bearing to the median of its neighbors
-# Range: 0-360 degrees, 360 = disabled
+# Range: 0-360 degrees; set "none" to disable
 difference_movement_bearing_threshold = 360
 
 # Window size for bearing difference filter (CRS units)
 # Radius of circular neighborhood around each point (e.g., 500 = 500m radius)
-# Larger = more neighbors, regional comparison; Smaller = fewer neighbors, local comparison
+# Larger = more neighbors, regional comparison; Smaller = fewer neighbors, local comparison; set "none" to disable
 difference_movement_bearing_moving_window_size = 500
 
 # Maximum allowed standard deviation of movement bearing in a window
 # Filters all points in neighborhoods with inconsistent directions
-# Range: 0-360 degrees, 360 = disabled
+# Range: 0-360 degrees, set "none" to disable
 standard_deviation_movement_bearing_threshold = 360
 
 # Window size for bearing standard deviation filter (CRS units)
 # Radius of circular neighborhood for std dev calculation
-# Larger = regional consistency; Smaller = local consistency
+# Larger = regional consistency; Smaller = local consistency; set "none" to disable
 standard_deviation_movement_bearing_moving_window_size = 500
 
 # --- Movement Rate Filters ---
-
 # Maximum allowed difference from neighborhood median
 # Compares each point's value to the median of its neighbors
-# Units: CRS units per year
+# Units: CRS units per year; set "none" to disable
 difference_movement_rate_threshold = 10
 
 # Window size for rate difference filter (CRS units)
 # Radius of circular neighborhood around each point (e.g., 10 = 10m radius)
-# Larger = more neighbors, regional comparison; Smaller = fewer neighbors, local comparison
+# Larger = more neighbors, regional comparison; Smaller = fewer neighbors, local comparison; set "none" to disable
 difference_movement_rate_moving_window_size = 10
 
 # Modified Z-score threshold: filters individual points deviating from neighborhood median
 # Uses median and MAD (Median Absolute Deviation) for robustness to outliers
-# Common values: 2 or 3 (number of MADs, analog to std)
+# Common values: 2 or 3 (number of MADs, analog to std); set "none" to disable
 standard_deviation_movement_rate_threshold = 2
 
 # Window size for rate standard deviation filter (CRS units)
 # Radius of circular neighborhood for std dev calculation
-# Larger = regional consistency; Smaller = local consistency
+# Larger = regional consistency; Smaller = local consistency; set "none" to disable
 standard_deviation_movement_rate_moving_window_size = 50
 
-# --- Depth changee Filter ---
-#
+# --- Depth change Filter ---
+# Set "none" to disable
 maximal_fraction_depth_change_of_3d_displacement = 0.8
-
-
-
 
 # ==============================================================================
 # SECTION 6: OUTPUT SETTINGS
@@ -413,7 +405,7 @@ max_cmap_value = "none" # In CRS units / year
 # Cache files are stored in the output folder
 use_alignment_cache = true   # Cache alignment results, only used if do_alignment = true
 use_tracking_cache = true    # Cache tracking results, only used if do_tracking = true
-use_lod_cache = false         # Cache Level of Detection calculations, only used if do_lod_calculation = true
+use_lod_cache = false        # Cache Level of Detection calculations, only used if do_lod_calculation = true
 
 [save]
 # If true: additionally write a true-color aligned image

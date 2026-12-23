@@ -50,30 +50,34 @@ class FilterParameters:
     def __init__(self, parameter_dict: dict | None = None):
         if parameter_dict is not None:
 
-            self.cross_correlation_threshold_movement = parameter_dict.get("cross_correlation_threshold_movement")
+            def optional_value(name):
+                value = parameter_dict.get(name)
+                return None if isinstance(value, str) and value.strip().lower() in {"", "none", "null"} else value
+
+            self.cross_correlation_threshold_movement = optional_value("cross_correlation_threshold_movement")
             # Level of Detection
-            self.level_of_detection_quantile = parameter_dict.get("level_of_detection_quantile")
-            self.number_of_points_for_level_of_detection = parameter_dict.get("number_of_points_for_level_of_detection")
+            self.level_of_detection_quantile = optional_value("level_of_detection_quantile")
+            self.number_of_points_for_level_of_detection = optional_value("number_of_points_for_level_of_detection")
 
             # Outlier filtering
-            self.difference_movement_bearing_threshold = parameter_dict.get("difference_movement_bearing_threshold")
-            self.difference_movement_bearing_moving_window_size = parameter_dict.get(
+            self.difference_movement_bearing_threshold = optional_value("difference_movement_bearing_threshold")
+            self.difference_movement_bearing_moving_window_size = optional_value(
                 "difference_movement_bearing_moving_window_size")
 
-            self.standard_deviation_movement_bearing_threshold = parameter_dict.get(
+            self.standard_deviation_movement_bearing_threshold = optional_value(
                 "standard_deviation_movement_bearing_threshold")
-            self.standard_deviation_movement_bearing_moving_window_size = parameter_dict.get(
+            self.standard_deviation_movement_bearing_moving_window_size = optional_value(
                 "standard_deviation_movement_bearing_moving_window_size")
 
-            self.difference_movement_rate_threshold = parameter_dict.get("difference_movement_rate_threshold")
-            self.difference_movement_rate_moving_window_size = parameter_dict.get(
+            self.difference_movement_rate_threshold = optional_value("difference_movement_rate_threshold")
+            self.difference_movement_rate_moving_window_size = optional_value(
                 "difference_movement_rate_moving_window_size")
 
-            self.standard_deviation_movement_rate_threshold = parameter_dict.get(
+            self.standard_deviation_movement_rate_threshold = optional_value(
                 "standard_deviation_movement_rate_threshold")
-            self.standard_deviation_movement_rate_moving_window_size = parameter_dict.get(
+            self.standard_deviation_movement_rate_moving_window_size = optional_value(
                 "standard_deviation_movement_rate_moving_window_size")
-            self.maximal_fraction_depth_change_of_3d_displacement = parameter_dict.get(
+            self.maximal_fraction_depth_change_of_3d_displacement = optional_value(
                 "maximal_fraction_depth_change_of_3d_displacement")
 
             # Validate parameters

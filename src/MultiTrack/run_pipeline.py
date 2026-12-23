@@ -752,17 +752,17 @@ def run_from_config(config_path: str, verbose: bool = False, quiet: bool = False
     })
 
     filter_params = FilterParameters({
-        "cross_correlation_threshold_movement": _require(cfg, "tracking", "cross_correlation_threshold_movement"),
-        "level_of_detection_quantile": _require(cfg, "filter", "level_of_detection_quantile"),
-        "number_of_points_for_level_of_detection": _require(cfg, "filter", "number_of_points_for_level_of_detection"),
-        "difference_movement_bearing_threshold": _require(cfg, "filter", "difference_movement_bearing_threshold"),
-        "difference_movement_bearing_moving_window_size": _require(cfg, "filter", "difference_movement_bearing_moving_window_size"),
-        "standard_deviation_movement_bearing_threshold": _require(cfg, "filter", "standard_deviation_movement_bearing_threshold"),
-        "standard_deviation_movement_bearing_moving_window_size": _require(cfg, "filter", "standard_deviation_movement_bearing_moving_window_size"),
-        "difference_movement_rate_threshold": _require(cfg, "filter", "difference_movement_rate_threshold"),
-        "difference_movement_rate_moving_window_size": _require(cfg, "filter", "difference_movement_rate_moving_window_size"),
-        "standard_deviation_movement_rate_threshold": _require(cfg, "filter", "standard_deviation_movement_rate_threshold"),
-        "standard_deviation_movement_rate_moving_window_size": _require(cfg, "filter", "standard_deviation_movement_rate_moving_window_size"),
+        "cross_correlation_threshold_movement": _as_optional_value(_require(cfg, "tracking", "cross_correlation_threshold_movement")),
+        "level_of_detection_quantile": _as_optional_value(_require(cfg, "filter", "level_of_detection_quantile")),
+        "number_of_points_for_level_of_detection": _as_optional_value(_require(cfg, "filter", "number_of_points_for_level_of_detection")),
+        "difference_movement_bearing_threshold": _as_optional_value(_require(cfg, "filter", "difference_movement_bearing_threshold")),
+        "difference_movement_bearing_moving_window_size": _as_optional_value(_require(cfg, "filter", "difference_movement_bearing_moving_window_size")),
+        "standard_deviation_movement_bearing_threshold": _as_optional_value(_require(cfg, "filter", "standard_deviation_movement_bearing_threshold")),
+        "standard_deviation_movement_bearing_moving_window_size": _as_optional_value(_require(cfg, "filter", "standard_deviation_movement_bearing_moving_window_size")),
+        "difference_movement_rate_threshold": _as_optional_value(_require(cfg, "filter", "difference_movement_rate_threshold")),
+        "difference_movement_rate_moving_window_size": _as_optional_value(_require(cfg, "filter", "difference_movement_rate_moving_window_size")),
+        "standard_deviation_movement_rate_threshold": _as_optional_value(_require(cfg, "filter", "standard_deviation_movement_rate_threshold")),
+        "standard_deviation_movement_rate_moving_window_size": _as_optional_value(_require(cfg, "filter", "standard_deviation_movement_rate_moving_window_size")),
         "maximal_fraction_depth_change_of_3d_displacement": _as_optional_value(
             _get(cfg, "filter", "maximal_fraction_depth_change_of_3d_displacement", None)
         ),
