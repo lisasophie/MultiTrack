@@ -28,7 +28,8 @@ from ..CreateGeometries.HandleGeometries import (
     crop_images_to_intersection,
     georeference_tracked_points,
     grid_points_on_polygon_by_distance, make_safe_bounds_from_buffer,
-    crop_images_to_polygon
+    crop_images_to_polygon,
+    get_raster_indices_from_points,
 )
 from ..CreateGeometries.DepthImageConversion import calculate_displacement_from_depth_images
 
@@ -556,14 +557,8 @@ class ImagePair:
                 self.image1_valid_mask &= ~np.all(self.image1_matrix == value, axis=0) if self.image1_matrix.ndim == 3 else self.image1_matrix != value
                 self.image2_valid_mask &= ~np.all(self.image2_matrix == value, axis=0) if self.image2_matrix.ndim == 3 else self.image2_matrix != value
         if mask_enabled and self.image_mask_path and "custom" in self.image_mask_types:
-            self.image1_valid_mask &= mask_for_grid(
-                self.image_mask_path, self.image1_matrix.shape[-2:], self.image1_transform, self.crs,
-                mode=self.image_mask_mode
-            )
-            self.image2_valid_mask &= mask_for_grid(
-                self.image_mask_path, self.image2_matrix.shape[-2:], self.image2_transform, self.crs,
-                mode=self.image_mask_mode
-            )
+            self.image1_valid_mask &= mask_for_grid(self.image_mask_path, self.image1_matrix.shape[-2:], self.image1_transform, self.crs, mode=self.image_mask_mode)
+            self.image2_valid_mask &= mask_for_grid(self.image_mask_path, self.image2_matrix.shape[-2:], self.image2_transform, self.crs, mode=self.image_mask_mode)
         px_size = safe_px_size_bounds
         ext = getattr(self.tracking_parameters, "search_extent_px", None)
         if not ext:
@@ -1300,24 +1295,21 @@ class ImagePair:
         unfiltered_level_of_detection_points = self.track_lod_points(
             points_for_lod_calculation=points_for_lod_calculation)
         self.level_of_detection_points = unfiltered_level_of_detection_points
-        filter_parameters_lod_points.difference_movement_bearing_threshold = 360
-        filter_parameters_lod_points.standard_deviation_movement_bearing_threshold = 360
-
-        with warnings.catch_warnings():
-            warnings.filterwarnings(
-                "ignore",
-                message="All-NaN slice encountered",
-                category=RuntimeWarning,
-            )
-            filtered_level_of_detection_points = filter_outliers_full(
-                unfiltered_level_of_detection_points,
-                filter_parameters_lod_points,
-                self.displacement_column_name)
-        self.level_of_detection_points = filtered_level_of_detection_points
-
         lod_displacement_column = self._lod_displacement_column()
-        self.level_of_detection = np.nanquantile(filtered_level_of_detection_points.loc[filtered_level_of_detection_points["valid"],lod_displacement_column],
-                                                 level_of_detection_quantile)
+        # Do not apply the spatial movement outlier filters to LoD points. The
+        # LoD is intended to represent the observed noise distribution in a
+        # stable area, so removing large values here would bias the threshold
+        # towards an unrealistically low value. Tracking already excludes
+        # points that failed technically; only finite, valid measurements are
+        # used for the quantile below.
+        valid_lod_points = unfiltered_level_of_detection_points.loc[
+            unfiltered_level_of_detection_points["valid"]
+            & unfiltered_level_of_detection_points[lod_displacement_column].notna()
+        ]
+        self.level_of_detection = np.quantile(
+            valid_lod_points[lod_displacement_column],
+            level_of_detection_quantile,
+        )
 
         if self.convert_to_3d_displacement:
             unit_name_spatial = "pixel"
@@ -1351,6 +1343,27 @@ class ImagePair:
         self.tracking_results = filter_lod_points(self.tracking_results, self.level_of_detection,
                                                   lod_displacement_column, velocity_unit = lod_unit + " " + self.output_units_mode.replace("_", " "))
 
+
+    def apply_custom_mask_to_tracking_results(self):
+        """Remove tracked points inside the configured custom mask.
+
+        The custom mask is applied after tracking so it does not invalidate
+        template windows near the mask boundary.
+        """
+        if self.tracking_results is None:
+            return
+        if not self.image_mask_path or "custom" not in self.image_mask_types:
+            return
+        allowed = mask_for_grid(
+            self.image_mask_path, self.image1_matrix.shape[-2:],
+            self.image1_transform, self.crs, mode=self.image_mask_mode,
+        )
+        rows, cols = get_raster_indices_from_points(self.tracking_results, self.image1_transform)
+        inside = ((rows >= 0) & (rows < allowed.shape[0]) &
+                  (cols >= 0) & (cols < allowed.shape[1]))
+        keep = np.zeros(len(rows), dtype=bool)
+        keep[inside] = allowed[rows[inside], cols[inside]]
+        self.tracking_results = self.tracking_results.loc[keep].reset_index(drop=True)
 
     def enhance_images(self):
         """
@@ -1444,7 +1457,6 @@ class ImagePair:
         if mask_enabled and self.image_mask_path and "custom" in self.image_mask_types:
             self.image1_valid_mask &= mask_for_grid(self.image_mask_path, self.image1_matrix.shape[-2:], self.image1_transform, self.crs, mode=self.image_mask_mode)
             self.image2_valid_mask &= mask_for_grid(self.image_mask_path, self.image2_matrix.shape[-2:], self.image2_transform, self.crs, mode=self.image_mask_mode)
-
         step_names = [step_labels.get(step.get("type"), step.get("type")) for step in self.image_enhancement]
         if step_names:
             console.info(f"Image enhancement applied: {', '.join(step_names)}")
